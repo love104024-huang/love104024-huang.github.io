@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>全國電子 App 原型</title>
+<style>
+  :root{--red:#D6083B;--text:#4a4a4a;--gray-bg:#efeff1;--line:#e6e6e9;--g:#0e7490;--g-dark:#0b4a66;--g-light:#e6f3f7;--amber:#ffc24d}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{background:#2b2b30;display:flex;align-items:flex-start;justify-content:center;height:100vh;overflow:hidden;
+    font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;-webkit-font-smoothing:antialiased;
+    user-select:none;-webkit-user-select:none}
+  button{font:inherit;border:none;background:none;color:inherit;cursor:pointer}
+  input{font:inherit}
+  /* 手機固定 390×844，依視窗高度等比縮放；上方留白，內容只在手機內捲動 */
+  .phone{width:390px;height:844px;flex:none;background:#fff;position:relative;overflow:hidden;border-radius:47px;
+    margin-top:60px;transform-origin:50% 0;
+    box-shadow:0 0 0 12px #111,0 0 0 14px #444,0 30px 60px rgba(0,0,0,.5)}
+  @media (max-width:430px){body{background:#fff;display:block}.phone{border-radius:0;box-shadow:none;margin:0 auto;width:100vw;height:100dvh;transform:none!important}}
+
+  /* 點擊回饋 */
+  .tap{cursor:pointer;transition:transform .12s,opacity .12s}
+  .tap:active{transform:scale(.94);opacity:.65}
+
+  /* 狀態列 */
+  .status{position:absolute;top:0;left:0;right:0;height:43px;z-index:50;background:#fff}
+  .time-pill{position:absolute;left:33px;top:11px;width:66px;height:23px;border-radius:12px;background:#34c759;color:#fff;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center}
+  .status-right{position:absolute;right:28px;top:19px;display:flex;align-items:center;gap:7px}
+  .signal{display:flex;align-items:flex-end;gap:2px;height:12px}
+  .signal i{display:block;width:3px;background:#000;border-radius:1px}
+  .signal i:nth-child(1){height:4px}.signal i:nth-child(2){height:6px}.signal i:nth-child(3){height:9px}.signal i:nth-child(4){height:12px;background:#c8c8cc}
+  .net{font-size:14px;font-weight:600}
+  .battery{display:flex;align-items:center;gap:1px}
+  .battery b{background:#000;color:#fff;font-size:11px;font-weight:700;border-radius:4px;padding:0 3px;height:13px;line-height:13px}
+  .battery i{width:1.5px;height:4px;background:#bbb}
+
+  /* 分頁畫面 */
+  .screen{position:absolute;top:43px;left:0;right:0;bottom:106px;display:none;flex-direction:column;background:#fff}
+  .screen.active{display:flex;animation:fade .2s}
+  @keyframes fade{from{opacity:.3}to{opacity:1}}
+  .scroll{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .scroll::-webkit-scrollbar{display:none}
+
+  .header{height:45px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 22px 0 20px;border-bottom:1px solid var(--line);background:#fff;position:relative;z-index:2}
+  .logo{color:var(--red);font-size:23px;font-weight:900;letter-spacing:2px;font-family:"Noto Serif TC","Noto Serif CJK TC","PMingLiU",serif}
+  .head-icons{display:flex;gap:17px;align-items:center}
+  .head-icons svg{width:23px;height:23px;display:block}
+  .badge-dot{position:relative}
+  .badge-dot::after{content:"";position:absolute;top:1px;right:1px;width:7px;height:7px;border-radius:50%;background:var(--red);border:1.5px solid #fff}
+  .title-header{justify-content:center;font-size:17px;font-weight:600;color:#222}
+
+  /* 輪播 */
+  .banner{height:199px;background:#f0f0f2;position:relative;overflow:hidden;touch-action:pan-y}
+  .track{display:flex;height:100%;transition:transform .35s ease}
+  .track.dragging{transition:none}
+  .slide{flex:0 0 100%;height:100%;position:relative;cursor:pointer}
+  .slide .device{position:absolute;left:4px;top:30px;width:190px;height:170px}
+  .slide .copy{position:absolute;left:220px;right:10px;top:62px;text-align:center}
+  .slide h2{font-size:16px;font-weight:700;color:#111;line-height:1.3}
+  .slide p{font-size:15px;font-weight:600;color:#111;margin-top:2px}
+  .buy{display:inline-block;margin-top:11px;border:1px solid #222;border-radius:10px;padding:2px 7px;font-size:7.5px;letter-spacing:1px;font-weight:600;color:#222}
+  .promo{display:flex;flex-direction:column;justify-content:center;padding-left:30px;color:#fff}
+  .promo small{font-size:12px;letter-spacing:2px;opacity:.85}
+  .promo h2{color:#fff;font-size:26px;margin:4px 0 6px;letter-spacing:1px}
+  .promo span{font-size:13px;background:rgba(255,255,255,.22);border-radius:12px;padding:3px 12px;align-self:flex-start}
+  .promo .art{position:absolute;right:22px;top:50%;transform:translateY(-50%);width:120px;height:120px;opacity:.9}
+  .dots{height:33px;display:flex;align-items:center;justify-content:center;gap:5px;background:linear-gradient(180deg,#fbf8f9,#fff)}
+  .dots i{width:20px;height:8px;display:flex;align-items:center;cursor:pointer;position:relative}
+  .dots i::before{content:"";width:100%;height:1px;background:#d4d4d8;transition:.2s}
+  .dots i.on::before{height:2px;background:#f2cbd5}
+  /* 進度條：顯示這張廣告還會停留多久 */
+  .dots i.on::after{content:"";position:absolute;left:0;top:3px;width:100%;height:2px;background:var(--red);transform-origin:left;animation:dotfill var(--dur,4000ms) linear forwards}
+  .dots.hold i.on::after{animation-play-state:paused}
+  @keyframes dotfill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+  /* 守護方案廣告 */
+  .plan-slide{background:linear-gradient(118deg,#0b3c5d 0%,#0e6f8f 58%,#1a9cb3 100%);overflow:hidden;color:#fff}
+  .plan-slide::before{content:"";position:absolute;right:-60px;top:-70px;width:240px;height:240px;border-radius:50%;background:rgba(255,255,255,.08)}
+  .plan-slide::after{content:"";position:absolute;right:60px;bottom:-90px;width:170px;height:170px;border-radius:50%;background:rgba(255,255,255,.06)}
+  .ps-copy{position:absolute;left:20px;top:20px;width:238px;z-index:1}
+  .ps-pill{display:inline-block;font-size:10px;letter-spacing:1.5px;font-weight:700;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:1px 8px}
+  .plan-slide h2{color:#fff;font-size:23px;font-weight:800;letter-spacing:1px;margin-top:6px;line-height:1.2}
+  .ps-sub{font-size:12.5px;opacity:.92;margin-top:4px}
+  .ps-price{display:flex;align-items:baseline;gap:3px;margin-top:8px}
+  .ps-price small{font-size:12px;opacity:.9}
+  .ps-price b{font-size:30px;font-weight:800;line-height:1;letter-spacing:-.5px}
+  .ps-price span{margin-left:8px;font-size:11px;opacity:.85}
+  .ps-tags{display:flex;gap:6px;margin-top:9px}
+  .ps-tags span{font-size:11px;font-weight:600;border-radius:9px;padding:2px 8px;white-space:nowrap}
+  .ps-tags span:first-child{background:#ffd84d;color:#7a1a00}
+  .ps-tags span:last-child{background:rgba(255,255,255,.2)}
+  .ps-art{position:absolute;right:14px;top:22px;width:112px;height:112px;z-index:1;animation:float 3.2s ease-in-out infinite}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+  .ps-cta{position:absolute;right:18px;bottom:20px;z-index:1;background:var(--amber);color:#3d2500;font-size:13px;font-weight:700;border-radius:15px;padding:5px 14px;box-shadow:0 4px 12px rgba(0,0,0,.18)}
+  .plan-slide.active .ps-cta{animation:up .5s .9s both,pulse 2.4s 1.6s ease-in-out infinite}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+  .slide.active .a1{animation:up .45s .05s both}
+  .slide.active .a2{animation:up .45s .15s both}
+  .slide.active .a3{animation:up .45s .25s both}
+  .slide.active .a4{animation:up .45s .4s both}
+  .slide.active .a5{animation:up .45s .6s both}
+  @keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+  /* 會員卡 */
+  .member{background:var(--gray-bg);height:107px;padding:14px 20px 0;display:flex;gap:8px;margin-top:7px}
+  .card{flex:1;height:80px;background:#fff;border-radius:16px;box-shadow:0 2px 6px rgba(0,0,0,.05);display:flex;align-items:center;padding-left:9px}
+  .card .ic{width:54px;height:56px;display:flex;align-items:center;justify-content:center}
+  .card .divider{width:1px;height:48px;background:#e3e3e6;margin-left:7px}
+  .card .info{flex:1;padding:0 10px;height:56px;display:flex;flex-direction:column;justify-content:space-between}
+  .card .title{font-size:15px;font-weight:600;color:#3d3d3d;letter-spacing:.5px;white-space:nowrap}
+  .card .val{text-align:right;color:#888;font-size:12px}
+  .card .val b{color:var(--red);font-size:19px;font-weight:600;margin-right:3px}
+
+  /* 功能格 */
+  .grid{padding:28px 0 18px;margin-top:6px;background:linear-gradient(180deg,#f8f8f9 0,#fff 30px)}
+  .row{display:flex;height:80px}
+  .cell{flex:1;display:flex;flex-direction:column;align-items:center;position:relative}
+  .cell+.cell::before{content:"";position:absolute;left:0;top:12px;height:34px;width:1px;background:#e8e8eb}
+  .cell svg{width:38px;height:38px}
+  .cell span{margin-top:9px;font-size:15px;color:var(--text);letter-spacing:1px}
+
+  .quick{background:var(--gray-bg);height:93px;display:flex;align-items:center;justify-content:space-around;padding:0 14px}
+  .circle{width:55px;height:55px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.08);display:flex;align-items:center;justify-content:center}
+  .circle svg{width:30px;height:30px}
+
+  .section-title{display:flex;justify-content:space-between;align-items:baseline;padding:20px 20px 10px;font-size:17px;font-weight:700;color:#222}
+  .section-title small{font-size:13px;color:#999;font-weight:400}
+  .hscroll{display:flex;gap:12px;overflow-x:auto;padding:0 20px 24px;scrollbar-width:none}
+  .hscroll::-webkit-scrollbar{display:none}
+  .pcard{flex:0 0 132px;background:#fff;border:1px solid #eee;border-radius:12px;padding:10px;text-align:left}
+  .pimg{background:#f5f5f7;border-radius:8px;height:96px;display:flex;align-items:center;justify-content:center}
+  .pimg svg{width:64px;height:64px}
+  .pname{font-size:13px;color:#333;margin-top:8px;line-height:1.35;height:35px;overflow:hidden}
+  .pprice{color:var(--red);font-weight:700;font-size:15px;margin-top:4px}
+  .pprice small{font-size:11px;font-weight:400}
+
+  /* 底部導覽 */
+  .tabbar{position:absolute;left:0;right:0;bottom:0;height:106px;background:#fff;display:flex;padding-top:9px;border-top:1px solid #f0f0f2;z-index:20}
+  .tab{flex:1;display:flex;flex-direction:column;align-items:center;color:#555;font-size:12.5px;letter-spacing:.5px;position:relative}
+  .tab svg{width:26px;height:26px;margin-bottom:6px}
+  .tab.active{color:var(--red);font-weight:600}
+  .tab .fillme{fill:none}
+  .tab.active .fillme{fill:currentColor}
+  .tab.active .inner{stroke:#fff}
+  .cart-badge{position:absolute;top:-4px;left:50%;margin-left:6px;min-width:17px;height:17px;border-radius:9px;background:var(--red);color:#fff;font-size:10px;font-weight:700;display:none;align-items:center;justify-content:center;padding:0 4px}
+  .home-ind{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:140px;height:5px;border-radius:3px;background:#000;z-index:60}
+
+  /* 子頁面 */
+  .sub{position:absolute;top:43px;left:-1px;right:-1px;bottom:0;background:#f5f5f7;z-index:30;display:flex;flex-direction:column;
+    transform:translateX(100%);transition:transform .32s cubic-bezier(.2,.8,.2,1);box-shadow:-8px 0 20px rgba(0,0,0,.08)}
+  .sub.in{transform:none}
+  .subhead{height:45px;flex:none;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 8px}
+  .subhead h3{font-size:17px;font-weight:600;color:#222}
+  .subhead button{width:40px;height:40px;display:flex;align-items:center;justify-content:center}
+  .subhead svg{width:22px;height:22px}
+  .subbody{flex:1;overflow-y:auto;padding-bottom:40px;scrollbar-width:none}
+  .subbody::-webkit-scrollbar{display:none}
+
+  .list{background:#fff;margin:12px 0}
+  .li{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid #f0f0f2;font-size:15px;color:#333;width:100%;text-align:left}
+  .li:last-child{border-bottom:none}
+  .li .grow{flex:1}
+  .li .sub-t{font-size:12px;color:#999;margin-top:3px}
+  .li .chev{color:#c4c4c8;font-size:18px}
+  .empty{text-align:center;color:#999;font-size:14px;padding:60px 20px}
+  .empty svg{width:72px;height:72px;margin-bottom:10px;opacity:.5}
+  .btn{display:block;width:calc(100% - 36px);margin:16px 18px;height:46px;border-radius:23px;background:var(--red);color:#fff;font-size:16px;font-weight:600;letter-spacing:1px}
+  .btn.ghost{background:#fff;color:var(--red);border:1px solid var(--red)}
+  .searchbox{margin:12px 18px;height:40px;border-radius:20px;background:#fff;border:1px solid #e3e3e6;display:flex;align-items:center;padding:0 14px;gap:8px}
+  .searchbox input{border:none;outline:none;flex:1;font-size:15px;background:none}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 18px}
+  .chip{padding:6px 14px;border-radius:16px;background:#fff;border:1px solid #e3e3e6;font-size:13px;color:#555}
+  .chip.on{background:var(--red);border-color:var(--red);color:#fff}
+  .label{padding:18px 18px 8px;font-size:13px;color:#888}
+  .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px}
+  .pgrid .pcard{flex:none}
+
+  .hero{background:#fff;padding:30px 20px;text-align:center}
+  .hero .big{font-size:44px;font-weight:700;color:var(--red)}
+  .hero .big small{font-size:16px;color:#888;font-weight:400;margin-left:4px}
+  .hero p{font-size:13px;color:#888;margin-top:6px}
+
+  .detail-img{background:#fff;height:300px;display:flex;align-items:center;justify-content:center}
+  .detail-img svg{width:180px;height:180px}
+  .detail-info{background:#fff;padding:16px 18px;margin-top:1px}
+  .detail-info h4{font-size:18px;color:#222;line-height:1.4}
+  .detail-info .pprice{font-size:24px;margin-top:8px}
+  .tags{display:flex;gap:6px;margin-top:10px}
+  .tags span{font-size:11px;color:var(--red);border:1px solid var(--red);border-radius:4px;padding:1px 6px}
+  .buybar{position:absolute;left:0;right:0;bottom:0;height:86px;background:#fff;border-top:1px solid var(--line);display:flex;gap:10px;padding:10px 14px 30px}
+  .buybar button{flex:1;border-radius:22px;font-weight:600;font-size:15px}
+
+  .paycard{margin:20px;border-radius:16px;background:linear-gradient(135deg,#e2163f,#a50430);color:#fff;padding:22px;box-shadow:0 8px 20px rgba(214,8,59,.3)}
+  .paycard .row2{display:flex;justify-content:space-between;align-items:center}
+  .barcode{background:#fff;border-radius:10px;margin-top:18px;padding:14px;text-align:center;color:#333;font-size:12px;letter-spacing:3px}
+  .barcode .bars{height:60px;margin-bottom:8px;background:repeating-linear-gradient(90deg,#111 0 2px,#fff 2px 4px,#111 4px 5px,#fff 5px 8px,#111 8px 11px,#fff 11px 12px)}
+
+  .profile{background:linear-gradient(135deg,#e2163f,#b8062f);color:#fff;padding:26px 20px 24px;display:flex;align-items:center;gap:14px}
+  .avatar{width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center}
+  .avatar svg{width:34px;height:34px}
+  .profile b{font-size:19px}
+  .profile small{display:block;font-size:12px;opacity:.85;margin-top:3px}
+  .loginbtn{margin-left:auto;border:1px solid #fff;border-radius:16px;padding:5px 14px;font-size:13px;color:#fff}
+  .stat{display:flex;background:#fff}
+  .stat div{flex:1;text-align:center;padding:14px 0;font-size:12px;color:#888}
+  .stat b{display:block;font-size:18px;color:#222;margin-bottom:2px}
+
+  .news{background:#fff;margin:10px 12px;border-radius:12px;overflow:hidden;display:block;width:calc(100% - 24px);text-align:left}
+  .news .nimg{height:120px;display:flex;align-items:flex-end;padding:12px;color:#fff;font-size:20px;font-weight:700}
+  .news .nt{padding:10px 14px 12px;font-size:14px;color:#333}
+  .news .nt small{display:block;color:#999;font-size:12px;margin-top:4px}
+
+  .scanner{position:absolute;inset:45px 0 0;background:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#ddd;font-size:14px}
+  .frame{width:230px;height:230px;border:2px solid rgba(255,255,255,.3);border-radius:18px;position:relative;overflow:hidden;margin-bottom:22px}
+  .frame::after{content:"";position:absolute;left:10px;right:10px;height:2px;background:var(--red);box-shadow:0 0 12px var(--red);animation:scan 2s infinite ease-in-out}
+  @keyframes scan{0%,100%{top:12px}50%{top:214px}}
+
+  .ring{width:150px;height:150px;margin:0 auto 6px}
+  .step{display:flex;gap:12px;padding:12px 18px;background:#fff;align-items:flex-start;font-size:14px;color:#444}
+  .step b{flex:none;width:24px;height:24px;border-radius:50%;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px}
+  .video{background:#fff;margin:10px 12px;border-radius:12px;overflow:hidden;width:calc(100% - 24px);display:block;text-align:left}
+  .video .vthumb{height:180px;position:relative;display:flex;align-items:center;justify-content:center}
+  .video .play{width:54px;height:54px;border-radius:50%;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center}
+  .video .dur{position:absolute;right:10px;bottom:8px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:1px 6px;border-radius:4px}
+
+  .toast{position:absolute;left:50%;bottom:140px;transform:translate(-50%,20px);background:rgba(30,30,30,.9);color:#fff;font-size:14px;padding:10px 18px;border-radius:20px;opacity:0;transition:.25s;z-index:100;pointer-events:none;white-space:nowrap}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .qty{display:flex;align-items:center;gap:0;border:1px solid #ddd;border-radius:6px}
+  .qty button{width:28px;height:26px;font-size:16px;color:#555}
+  .qty span{width:26px;text-align:center;font-size:14px}
+
+  /* ===== 守護方案（訂閱制） ===== */
+  .plan-entry{margin:16px 20px 0;width:calc(100% - 40px);border-radius:14px;background:linear-gradient(105deg,#fff 0%,#fff 55%,var(--g-light) 100%);border:1px solid #cfe6ee;display:flex;align-items:center;gap:12px;padding:12px 14px;text-align:left}
+  .plan-entry .pe-ic{width:40px;height:40px;border-radius:12px;background:var(--g);display:flex;align-items:center;justify-content:center;flex:none}
+  .plan-entry b{font-size:15px;color:#222;display:block}
+  .plan-entry small{font-size:12px;color:#888;display:block;margin-top:3px}
+  .plan-entry .go{margin-left:auto;font-size:13px;color:var(--g);font-weight:600;white-space:nowrap}
+  .plan-entry.inline-entry{margin:12px 12px 0;width:calc(100% - 24px)}
+  .tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;background:#f2f2f4;color:#888;margin-left:6px;font-weight:500;vertical-align:1px;white-space:nowrap}
+  .tag.red{background:#ffe9ee;color:var(--red)}
+
+  .plan-hero{background:linear-gradient(180deg,#fff1f4,#f5f5f7);padding:22px 18px 4px}
+  .plan-hero h2{font-size:22px;color:#222}
+  .plan-hero p{font-size:13px;color:#777;margin-top:6px}
+  .plan-cards{display:flex;gap:8px;padding:20px 12px 4px}
+  .pc{flex:1;background:#fff;border:1.5px solid #e6e6ea;border-radius:14px;padding:14px 6px 12px;text-align:center;position:relative;transition:border-color .15s,box-shadow .15s}
+  .pc.sel{border-color:var(--red);box-shadow:0 6px 16px rgba(214,8,59,.15)}
+  .pc.off{opacity:.5}
+  .pc .rib{position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:var(--red);color:#fff;font-size:10px;padding:2px 9px;border-radius:9px;white-space:nowrap;letter-spacing:1px}
+  .pc .pid{font-size:11px;color:#999;letter-spacing:1px}
+  .pc .pn{font-size:14px;font-weight:700;color:#222;margin-top:2px}
+  .pc .pm{margin-top:8px;color:var(--red);font-weight:800;font-size:22px;line-height:1}
+  .pc .pm small{font-size:11px;font-weight:500;color:#888}
+  .pc .py{font-size:11px;color:#999;margin-top:6px}
+  .pc .save{display:inline-block;margin-top:8px;font-size:11px;color:#1a8a4a;background:#e8f7ee;border-radius:8px;padding:2px 6px;white-space:nowrap}
+  .pc .chk{position:absolute;top:8px;right:8px;width:16px;height:16px;border-radius:50%;border:1.5px solid #ddd}
+  .pc.sel .chk{background:var(--red);border-color:var(--red)}
+  .pc.sel .chk::after{content:"";position:absolute;left:4px;top:1px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+  .benefit{display:flex;gap:12px;padding:12px 18px;border-bottom:1px solid #f4f4f6;align-items:flex-start}
+  .benefit .bi{width:30px;height:30px;border-radius:9px;background:#fff0f3;display:flex;align-items:center;justify-content:center;flex:none}
+  .benefit .bi svg{width:18px;height:18px}
+  .benefit .bt{font-size:14px;color:#333;font-weight:600}
+  .benefit .bv{font-size:13px;color:#666;margin-top:2px;line-height:1.5}
+  .benefit.dim .bi{background:#f4f4f6}.benefit.dim .bi svg{stroke:#bbb}
+  .benefit.dim .bt,.benefit.dim .bv{color:#bbb}
+  .value-bar{margin:0 18px;padding:12px 14px;border-radius:12px;background:#f7f7f9;font-size:13px;color:#666;display:flex;justify-content:space-between;align-items:center}
+  .value-bar s{color:#aaa}
+  .value-bar b{color:var(--red);font-size:15px}
+  .acc{background:#fff;margin-top:12px}
+  .acc-h{display:flex;justify-content:space-between;align-items:center;padding:15px 18px;font-size:15px;font-weight:600;color:#333;width:100%}
+  .acc-h i{font-style:normal;color:#bbb;transition:transform .2s;font-size:18px}
+  .acc.open .acc-h i{transform:rotate(90deg)}
+  .acc-b{display:none;padding:0 12px 16px}
+  .acc.open .acc-b{display:block;animation:fade .2s}
+  .cmp{width:100%;border-collapse:collapse;font-size:12px;color:#444}
+  .cmp th,.cmp td{padding:9px 4px;border-bottom:1px solid #f0f0f2;text-align:center;vertical-align:top;line-height:1.45}
+  .cmp th{font-size:12px;color:#222;background:#fafafa}
+  .cmp td:first-child,.cmp th:first-child{text-align:left;color:#888;width:70px}
+  .cmp .hl{background:#fff4f6}
+  .rules{padding:0 6px 0 22px}
+  .rules li{font-size:13px;color:#666;line-height:1.7;margin-bottom:6px}
+  .planbar{position:absolute;left:0;right:0;bottom:0;height:86px;background:#fff;border-top:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:0 16px 22px}
+  .planbar .pb-l{flex:1;font-size:12px;color:#888}
+  .planbar .pb-l b{display:block;color:var(--red);font-size:19px;margin-top:1px}
+  .planbar .pb-l b small{font-size:12px;color:#888;font-weight:400}
+  .planbar button{height:44px;padding:0 24px;border-radius:22px;background:var(--red);color:#fff;font-weight:600;font-size:15px}
+  .planbar button:disabled{background:#e4e4e7;color:#999}
+
+  .mask{position:absolute;inset:0;background:rgba(0,0,0,.4);z-index:80;opacity:0;transition:opacity .25s}
+  .mask.in{opacity:1}
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:20px 20px 0 0;z-index:81;transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1);padding:10px 0 34px;max-height:82%;overflow-y:auto;scrollbar-width:none}
+  .sheet.in{transform:none}
+  .sheet .handle{width:40px;height:5px;border-radius:3px;background:#ddd;margin:0 auto 12px}
+  .sheet h3{font-size:17px;text-align:center;color:#222;margin-bottom:8px}
+  .kv{display:flex;justify-content:space-between;gap:12px;padding:10px 20px;font-size:14px;color:#666}
+  .kv b{color:#222;font-weight:600;text-align:right}
+  .kv.total b{color:var(--red);font-size:18px}
+  .agree{display:flex;gap:10px;align-items:flex-start;padding:12px 20px 0;font-size:13px;color:#555;line-height:1.5;cursor:pointer}
+  .agree input{width:18px;height:18px;accent-color:var(--red);flex:none;margin-top:1px}
+  .note{margin:6px 20px;padding:10px 12px;background:#fff8e6;border-radius:10px;font-size:12px;color:#8a6a10;line-height:1.6}
+  .btn:disabled{background:#e4e4e7;color:#999}
+  .chip:disabled{opacity:.4}
+  .ok-ic{width:64px;height:64px;border-radius:50%;background:#e8f7ee;margin:8px auto 12px;display:flex;align-items:center;justify-content:center}
+
+  .mycard{margin:14px 12px;border-radius:16px;background:linear-gradient(135deg,#e2163f,#a50430);color:#fff;padding:18px;box-shadow:0 8px 20px rgba(214,8,59,.25)}
+  .mycard .mc-t{font-size:12px;opacity:.85}
+  .mycard .mc-n{font-size:20px;font-weight:700;margin-top:4px}
+  .mycard .mc-row{display:flex;justify-content:space-between;font-size:12px;opacity:.9;margin-top:14px}
+  .quota{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 12px}
+  .qbox{background:#fff;border-radius:12px;padding:12px}
+  .qbox small{font-size:12px;color:#888}
+  .qbox b{display:block;font-size:22px;color:#222;margin-top:4px}
+  .qbox b span{font-size:12px;color:#aaa;font-weight:400}
+  .switch{width:44px;height:26px;border-radius:13px;background:#ddd;position:relative;transition:.2s;flex:none}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:.2s}
+  .switch.on{background:#34c759}
+  .switch.on::after{left:21px}
+
+  /* ===== 守護方案藍綠色系（信任、專業、清潔感） ===== */
+  .guard{--g:#D6083B;--g-dark:#a50430;--g-light:#fdeef2}
+  /* 行銷卡片維持藍綠色，即使出現在方案頁內 */
+  .plan-entry{--g:#0e7490;--g-dark:#0b4a66;--g-light:#e6f3f7}
+  .guard .tag.red,.plan-entry .tag.red{background:var(--g-light);color:var(--g)}
+  .guard .pc.sel{box-shadow:0 6px 16px rgba(214,8,59,.15)}
+  .guard .benefit .bi{background:var(--g-light);color:var(--g)}
+  .benefit .bi{color:var(--red)}
+  .guard .plan-hero{background:linear-gradient(180deg,var(--g-light),#f5f5f7)}
+  .guard .chev{color:#c4c4c8}
+
+  .scope{display:flex;gap:8px;margin:0 18px}
+  .sc-col{flex:1;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.75}
+  .sc-col b{display:block;font-size:13px;margin-bottom:2px}
+  .sc-col ul{padding-left:14px}
+  .sc-col.in{background:var(--g-light);color:#5a2a35}.sc-col.in b{color:var(--g)}
+  .sc-col.out{background:#fff6e5;color:#6b4e12}.sc-col.out b{color:#b7791f}
+
+  /* ===== 家電數位病歷 ===== */
+  .phone.big .sub.rec .subbody{zoom:1.16}
+  .rec-hero{background:linear-gradient(180deg,var(--g-light),#f5f5f7);padding:28px 22px 16px;text-align:center}
+  .rh-ic{width:64px;height:64px;border-radius:18px;background:var(--g);margin:0 auto 12px;display:flex;align-items:center;justify-content:center}
+  .rec-hero h2{font-size:21px;color:#222}
+  .rec-hero p{font-size:13.5px;color:#666;margin-top:8px;line-height:1.7}
+  .rec-sum{display:flex;background:#fff;margin:12px 12px 0;border-radius:14px;padding:12px 0}
+  .rec-sum div{flex:1;text-align:center;font-size:12px;color:#888}
+  .rec-sum div+div{border-left:1px solid #eee}
+  .rec-sum b{display:block;font-size:22px;color:#222}
+  .rec-sum b.warn{color:#e67e22}
+  .help-banner{margin:10px 12px 0;width:calc(100% - 24px);border-radius:14px;background:linear-gradient(120deg,var(--g),var(--g-dark));color:#fff;padding:14px 16px;display:flex;align-items:center;gap:12px;text-align:left}
+  .help-banner b{font-size:16px;display:block}
+  .help-banner small{display:block;font-size:12px;opacity:.85;margin-top:2px}
+  .help-banner .hb-go{margin-left:auto;background:var(--amber);color:#3d2500;font-size:13px;font-weight:700;border-radius:14px;padding:5px 12px;white-space:nowrap}
+  .devcard{display:flex;gap:12px;align-items:center;background:#fff;margin:0 12px 8px;border-radius:14px;padding:12px;width:calc(100% - 24px);text-align:left}
+  .devcard .grow{flex:1;min-width:0}
+  .devcard b{font-size:15px;color:#222}
+  .devcard small{display:block;font-size:12px;color:#888;margin-top:2px}
+  .devcard.add{justify-content:center;color:var(--g);font-weight:600;font-size:14px;border:1.5px dashed #f0c3cf;background:transparent}
+  .dc-img{width:52px;height:52px;border-radius:12px;background:#f1f6f8;display:flex;align-items:center;justify-content:center;flex:none}
+  .dc-img svg{width:38px;height:38px}
+  .dc-img.big{width:76px;height:76px}.dc-img.big svg{width:56px;height:56px}
+  .due{font-size:12px;color:#888;white-space:nowrap}
+  .due.soon{color:#d97706;font-weight:600}
+  .due.over{color:#c0392b;font-weight:600}
+  .mini{font-size:12px;border:1px solid var(--red);color:var(--red);border-radius:12px;padding:3px 10px;margin-left:8px;flex:none;background:#fff}
+  .tag.green{background:#e8f7ee;color:#1a8a4a}
+  .tag.gray{background:#f2f2f4;color:#888}
+  .dev-head{background:#fff;display:flex;gap:14px;align-items:center;padding:18px}
+  .dev-head b{font-size:19px;color:#222}
+  .dev-head small{display:block;font-size:13px;color:#888;margin-top:4px}
+  .badge-tech{font-size:10px;background:var(--g-light);color:var(--g);border-radius:6px;padding:1px 6px;margin-left:6px;font-weight:600;white-space:nowrap}
+  .opcard{background:#fff;padding:4px 18px 8px}
+  .opcard div{display:flex;gap:10px;font-size:14px;color:#444;padding:9px 0;line-height:1.55;border-bottom:1px dashed #eee}
+  .opcard div:last-child{border:none}
+  .opcard b{flex:none;width:22px;height:22px;border-radius:50%;background:var(--g-light);color:var(--g);font-size:12px;display:flex;align-items:center;justify-content:center;margin-top:1px}
+  .timeline{background:#fff;padding:16px 18px 4px}
+  .tl{position:relative;padding:0 0 16px 20px;margin-left:6px;border-left:2px solid #f3dde3}
+  .tl:last-child{border-color:transparent}
+  .tl::before{content:"";position:absolute;left:-8px;top:1px;width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid var(--g)}
+  .tl.live::before{background:var(--amber);border-color:var(--amber)}
+  .tl b{font-size:14px;color:#222}
+  .tl small{display:block;color:#999;font-size:12px;margin-top:1px}
+  .tl p{font-size:13px;color:#555;margin-top:6px;background:#f6f9fa;border-radius:8px;padding:7px 9px;line-height:1.5}
+  .rec-foot{font-size:12px;color:#999;padding:14px 18px;line-height:1.6}
+  .attach{display:flex;gap:12px;align-items:center;margin:12px 20px 0;padding:12px;border-radius:12px;background:var(--g-light)}
+  .attach b{font-size:13px;color:var(--g)}
+  .attach small{display:block;font-size:12px;color:#555;margin-top:2px}
+  .steps{background:#fff;padding:16px 18px 2px}
+  .st{display:flex;gap:12px;align-items:flex-start;padding-bottom:16px}
+  .st i{width:22px;height:22px;border-radius:50%;border:2px solid #ddd;flex:none;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;color:#fff;background:#fff}
+  .st.done i{background:var(--g);border-color:var(--g)}
+  .st.cur i{border-color:var(--amber);background:var(--amber)}
+  .st b{font-size:14px;color:#222}.st small{display:block;font-size:12px;color:#888;margin-top:1px}
+  .st.todo b{color:#aaa}
+  .bubble{margin:12px;background:#fff;border-radius:14px 14px 14px 4px;padding:12px 14px;font-size:14px;color:#333;line-height:1.65;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+  .bubble small{display:block;color:#999;font-size:12px;margin-bottom:4px}
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+
+  <div class="status">
+    <div class="time-pill" id="clock">9:42</div>
+    <div class="status-right">
+      <div class="signal"><i></i><i></i><i></i><i></i></div>
+      <span class="net">4G</span>
+      <span class="battery"><b>94</b><i></i></span>
+    </div>
+  </div>
+
+  <!-- ========== 首頁 ========== -->
+  <section class="screen active" id="tab-home">
+    <div class="header">
+      <div class="logo tap" data-tab="home">全國電子</div>
+      <div class="head-icons">
+        <svg class="tap" data-open="search" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="7.5"/><path d="M16 16l5.5 5.5"/></svg>
+        <span class="badge-dot tap" data-open="notice"><svg viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18V11a7 7 0 0 1 14 0v7"/><path d="M3 18h18"/><path d="M10 21h4"/></svg></span>
+        <svg class="tap" data-open="scan" viewBox="0 0 24 24" fill="#555"><path d="M2 2h8v8H2zM4 4v4h4V4zM14 2h8v8h-8zm2 2v4h4V4zM2 14h8v8H2zm2 2v4h4v-4zM5 5h2v2H5zM17 5h2v2h-2zM5 17h2v2H5z"/><path d="M13 13h3v3h-3zM16 16h3v3h-3zM19 13h3v3h-3zM13 19h3v3h-3zM19 19h3v3h-3z"/></svg>
+      </div>
+    </div>
+    <div class="scroll" id="homeScroll">
+      <div class="banner" id="banner">
+        <div class="track" id="track">
+          <div class="slide promo" style="background:linear-gradient(120deg,#d6083b,#ff6a3d)" data-open="promo:年終慶 好禮多重送">
+            <small>YEAR END SALE</small><h2>年終慶<br>好禮多重送</h2><span>立即了解 ›</span>
+            <svg class="art" viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"><rect x="15" y="40" width="70" height="50" rx="4"/><path d="M10 28h80v14H10zM50 28v62"/><path d="M50 28c-8-16-26-16-24-4 2 6 16 4 24 4zM50 28c8-16 26-16 24-4-2 6-16 4-24 4z"/></svg>
+          </div>
+          <div class="slide promo" style="background:linear-gradient(120deg,#1f6fd1,#5ec6f2)" data-open="promo:冷氣季 安裝快速到府">
+            <small>AIR CONDITIONER</small><h2>冷氣季<br>安裝快速到府</h2><span>看推薦機種 ›</span>
+            <svg class="art" viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"><rect x="8" y="22" width="84" height="34" rx="6"/><path d="M18 46h64M28 68l-4 12M50 68v14M72 68l4 12"/></svg>
+          </div>
+          <div class="slide plan-slide" data-open="plans" data-dur="9000">
+            <div class="ps-copy">
+              <span class="ps-pill a1">NEW・訂閱制</span>
+              <h2 class="a2">家電守護方案</h2>
+              <div class="ps-sub a3">清洗・檢測・維修折扣，一次搞定</div>
+              <div class="ps-price a4"><small>月付</small><b>NT$199</b><small>起</small><span>每天不到 7 元</span></div>
+              <div class="ps-tags a5"><span>比單買省 NT$511 起</span><span>淡季清洗免加價</span></div>
+            </div>
+            <svg class="ps-art" viewBox="0 0 120 120" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M60 8l42 15v31c0 27-19 45-42 56C37 99 18 81 18 54V23z" fill="rgba(255,255,255,.16)" stroke="#fff" stroke-width="3"/>
+              <rect x="36" y="38" width="48" height="16" rx="4" fill="#fff"/>
+              <path d="M41 48h38" stroke="#0e7490" stroke-width="2"/>
+              <path d="M44 60l-2 6M60 60v7M76 60l2 6" stroke="#bfe6ff" stroke-width="2.5"/>
+              <rect x="46" y="72" width="28" height="22" rx="3" fill="#fff"/>
+              <circle cx="60" cy="84" r="6.5" stroke="#0e7490" stroke-width="2"/>
+              <circle cx="98" cy="20" r="11" fill="#ffd84d"/>
+              <path d="M93 20l3.5 3.5 6.5-7" stroke="#0b3c5d" stroke-width="2.6"/>
+            </svg>
+            <span class="ps-cta">看方案 ›</span>
+          </div>
+          <div class="slide" data-open="product:7">
+            <svg class="device" viewBox="0 0 190 170">
+              <defs><linearGradient id="scr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c9d6e6"/><stop offset="1" stop-color="#e9dcc8"/></linearGradient></defs>
+              <path d="M8 170 C10 120 20 100 40 95 L48 150 L40 170Z" fill="#e9c3a8"/><path d="M182 170 C180 120 172 100 155 95 L146 150 L155 170Z" fill="#e2b89c"/>
+              <path d="M40 22 L95 30 L150 22 Q158 21 158 30 L158 130 Q158 139 150 139 L95 145 L40 139 Q32 139 32 130 L32 30 Q32 21 40 22Z" fill="#1c1c1e"/>
+              <path d="M43 29 L95 36 L147 29 L147 131 L95 138 L43 131Z" fill="url(#scr)"/><line x1="95" y1="36" x2="95" y2="138" stroke="#0004"/>
+              <rect x="48" y="40" width="40" height="72" rx="5" fill="#8a7d8f"/><circle cx="66" cy="66" r="11" fill="#2b2326"/><rect x="56" y="78" width="22" height="28" rx="4" fill="#e7e3ea"/>
+              <rect x="100" y="40" width="18" height="18" rx="4" fill="#4a7bd1"/><rect x="121" y="40" width="18" height="18" rx="4" fill="#9dd3a8"/>
+              <rect x="100" y="63" width="8" height="8" rx="2" fill="#fff"/><rect x="111" y="63" width="8" height="8" rx="2" fill="#fff"/><rect x="122" y="63" width="8" height="8" rx="2" fill="#f2b33d"/><rect x="133" y="63" width="8" height="8" rx="2" fill="#34c759"/>
+              <rect x="100" y="75" width="8" height="8" rx="2" fill="#3a8ef6"/><rect x="111" y="75" width="8" height="8" rx="2" fill="#ffd54a"/><rect x="122" y="75" width="8" height="8" rx="2" fill="#fff"/><rect x="133" y="75" width="8" height="8" rx="2" fill="#34c759"/>
+              <rect x="100" y="87" width="8" height="8" rx="2" fill="#333"/><rect x="111" y="87" width="8" height="8" rx="2" fill="#2f80ed"/><rect x="122" y="87" width="8" height="8" rx="2" fill="#2f80ed"/><rect x="133" y="87" width="8" height="8" rx="2" fill="#fa3c4c"/>
+              <rect x="100" y="99" width="8" height="8" rx="2" fill="#fff"/><rect x="111" y="99" width="8" height="8" rx="2" fill="#f5f5f5"/><rect x="122" y="99" width="8" height="8" rx="2" fill="#8e8e93"/>
+            </svg>
+            <div class="copy"><h2>iPhone Duo</h2><p>Hello，hello。</p><span class="buy">前往購買</span></div>
+          </div>
+          <div class="slide promo" style="background:linear-gradient(120deg,#13a05b,#7fd36b)" data-open="promo:節能家電 換新更省電">
+            <small>ENERGY SAVING</small><h2>節能家電<br>換新更省電</h2><span>了解更多 ›</span>
+            <svg class="art" viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"><path d="M50 90c-20-10-34-30-30-58 26-4 50 10 60 34-6 14-16 22-30 24z"/><path d="M30 40c14 12 24 28 26 48"/></svg>
+          </div>
+          <div class="slide promo" style="background:linear-gradient(120deg,#7a3cd6,#c26bf0)" data-open="promo:會員日 點數加碼">
+            <small>MEMBER DAY</small><h2>會員日<br>點數加碼</h2><span>立即領取 ›</span>
+            <svg class="art" viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="none" stroke="#fff" stroke-width="4"/><text x="50" y="66" text-anchor="middle" fill="#fff" font-size="44" font-weight="700" font-style="italic" font-family="Arial">P</text></svg>
+          </div>
+        </div>
+      </div>
+      <div class="dots" id="dots"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+      <div class="member">
+        <div class="card tap" data-open="points">
+          <div class="ic"><svg width="54" height="50" viewBox="0 0 54 50"><circle cx="12" cy="17" r="12" fill="#e4e4e7"/><circle cx="19" cy="6" r="2" fill="#d7d7db"/><circle cx="23" cy="27" r="17" fill="#D6083B"/><text x="23" y="35" text-anchor="middle" fill="#fff" font-size="23" font-weight="700" font-style="italic" font-family="Arial,sans-serif">P</text></svg></div>
+          <div class="divider"></div>
+          <div class="info"><div class="title">會員點數</div><div class="val"><b id="pointVal">0</b>點</div></div>
+        </div>
+        <div class="card tap" data-open="coupons">
+          <div class="ic"><svg width="50" height="50" viewBox="0 0 50 50"><path d="M5 10l5 4 3-6 1 7" fill="#d9d9dd"/><path d="M22 4l1.2 2.5 2.6.3-2 1.8.5 2.6-2.3-1.3-2.3 1.3.5-2.6-2-1.8 2.6-.3z" fill="#d9d9dd"/><rect x="6" y="13" width="38" height="29" rx="4" fill="#D6083B"/><circle cx="13" cy="21" r="1.5" fill="#fff"/><circle cx="13" cy="27" r="1.5" fill="#fff"/><circle cx="13" cy="33" r="1.5" fill="#fff"/><path d="M29 18l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg></div>
+          <div class="divider"></div>
+          <div class="info"><div class="title">會員折價券</div><div class="val"><b id="couponVal">0</b>張</div></div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="row">
+          <div class="cell tap" data-open="carbon"><svg viewBox="0 0 40 40" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14c-3-6-9-7-14-5 1 5 6 8 12 7" stroke="#2a9d3a"/><path d="M20 14c3-6 9-8 15-6-1 5-7 8-13 7" stroke="#2a9d3a"/><path d="M20 14v6" stroke="#2a9d3a"/><path d="M3 27h6l6-3h7a2 2 0 0 1 0 4h-6" stroke="#999"/><path d="M15 28l10-1 10-6" stroke="#999"/><path d="M3 24v11" stroke="#999"/></svg><span>減碳貢獻</span></div>
+          <div class="cell tap" data-open="manager"><svg viewBox="0 0 40 40" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h28v32H6z" stroke="#999"/><path d="M14 30V20" stroke="#D6083B"/><path d="M14 20l5-8a2 2 0 0 1 3 2l-1 5h5a2 2 0 0 1 2 2l-2 7a2 2 0 0 1-2 2H14" stroke="#D6083B"/><path d="M27 8l2-2M30 11l2-1" stroke="#999"/></svg><span>店長推薦</span></div>
+          <div class="cell tap" data-open="warranty"><svg viewBox="0 0 40 40" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6h14a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H22" stroke="#999"/><path d="M18 18h18" stroke="#999"/><path d="M31 10v4M31 22v5" stroke="#D6083B"/><path d="M11 14l8 3v6c0 5-4 8-8 10-4-2-8-5-8-10v-6z" stroke="#D6083B"/><path d="M11 21v6M8 24h6" stroke="#D6083B"/></svg><span>保固服務</span></div>
+          <div class="cell tap" data-open="stores"><svg viewBox="0 0 40 40" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 37c-3-6-12-12-12-21a12 12 0 0 1 24 0c0 9-9 15-12 21z" stroke="#999"/><circle cx="20" cy="16" r="5" stroke="#D6083B"/><path d="M18 21l-2 4" stroke="#D6083B"/></svg><span>門市查詢</span></div>
+        </div>
+        <div class="row">
+          <div class="cell tap" data-open="videos"><svg viewBox="0 0 40 40" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="30" height="24" rx="5" stroke="#999"/><path d="M17 12l8 5-8 5z" stroke="#D6083B"/><path d="M6 34h20" stroke="#D6083B"/><path d="M30 34h1M34 34h1" stroke="#999"/></svg><span>影音專區</span></div>
+          <div class="cell tap" data-open="cat:ac"><svg viewBox="0 0 40 40" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="14" width="30" height="13" rx="3" stroke="#D6083B"/><path d="M7 22h22" stroke="#999"/><path d="M8 31l-1 3M14 31v3M20 31v3M26 31l1 3" stroke="#999"/><circle cx="32" cy="9" r="6" stroke="#999" fill="#fff"/><path d="M29.5 9l2 2 3-3.5" stroke="#D6083B"/></svg><span>空調推薦</span></div>
+          <div class="cell tap" data-open="cat:tv"><svg viewBox="0 0 40 40" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="13" width="30" height="20" rx="2" stroke="#D6083B"/><rect x="8" y="17" width="20" height="12" stroke="#999"/><path d="M8 33v3M28 33v3" stroke="#D6083B"/><circle cx="32" cy="9" r="6" stroke="#999" fill="#fff"/><path d="M29.5 9l2 2 3-3.5" stroke="#D6083B"/></svg><span>電視推薦</span></div>
+          <div class="cell tap" data-open="repair"><svg viewBox="0 0 40 40" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4l8 8-4 4-8-8 2-2" stroke="#D6083B"/><path d="M15 14l19 19-3 3-19-19" stroke="#D6083B"/><path d="M33 7a6 6 0 0 0-8 8L8 32a3 3 0 0 0 4 4l17-17a6 6 0 0 0 8-8l-4 4-4-4z" stroke="#999"/></svg><span>線上報修</span></div>
+        </div>
+      </div>
+
+      <div class="quick">
+        <div class="circle tap" data-open="newarrival"><svg viewBox="0 0 32 32" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M16 2l2 4 4.4.6-3.2 3 .8 4.4-4-2.1-4 2.1.8-4.4-3.2-3L14 6z" stroke="#D6083B"/><path d="M5 17l11-4 11 4v10l-11 4-11-4z" stroke="#999"/><path d="M16 21v10M5 17l11 4 11-4" stroke="#D6083B"/></svg></div>
+        <div class="circle tap" data-open="deals"><svg viewBox="0 0 32 32" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 12l9-8h14v12l-10 12z" stroke="#D6083B"/><path d="M9 8h15v12" stroke="#bbb"/><circle cx="12" cy="12" r="1.5" stroke="#D6083B"/><circle cx="18" cy="18" r="1.5" stroke="#D6083B"/><path d="M19 11l-8 8" stroke="#D6083B"/></svg></div>
+        <div class="circle tap" data-open="catalog"><svg viewBox="0 0 32 32" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="9" y="3" width="18" height="24" rx="2" stroke="#999"/><path d="M13 8h10M13 12h10" stroke="#bbb"/><path d="M5 8v20a2 2 0 0 0 2 2h14" stroke="#999"/><rect x="13" y="16" width="10" height="7" rx="1" stroke="#D6083B"/></svg></div>
+        <div class="circle tap" data-open="events"><svg viewBox="0 0 32 32" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="4" y="7" width="24" height="21" rx="3" stroke="#999"/><path d="M10 4v6M22 4v6" stroke="#D6083B"/><circle cx="16" cy="18" r="5" stroke="#D6083B"/><path d="M13.5 18l2 2 3-3.5" stroke="#D6083B"/></svg></div>
+      </div>
+
+      <div id="planEntry"></div>
+
+      <div class="section-title">熱銷排行<small class="tap" data-tab="shop">看全部 ›</small></div>
+      <div class="hscroll" id="hotList"></div>
+    </div>
+  </section>
+
+  <!-- ========== 最新 ========== -->
+  <section class="screen guard" id="tab-sub">
+    <div class="header title-header" id="subTabTitle">訂閱制</div>
+    <div class="scroll" style="background:#f5f5f7" id="subTabBody"></div>
+    <div id="subTabFoot"></div>
+  </section>
+
+  <!-- ========== 行動支付 ========== -->
+  <section class="screen" id="tab-pay">
+    <div class="header title-header">行動支付</div>
+    <div class="scroll" style="background:#f5f5f7">
+      <div class="paycard">
+        <div class="row2"><b style="font-size:17px">會員支付卡</b><small style="opacity:.8">示意畫面</small></div>
+        <div style="margin-top:6px;font-size:13px;opacity:.85">結帳時出示條碼即可累積點數</div>
+        <div class="barcode"><div class="bars"></div>0000 0000 0000 0000</div>
+      </div>
+      <div class="list">
+        <button class="li tap" data-toast="付款紀錄（示意）"><span class="grow">付款紀錄</span><span class="chev">›</span></button>
+        <button class="li tap" data-toast="付款方式設定（示意）"><span class="grow">付款方式設定</span><span class="chev">›</span></button>
+        <button class="li tap" data-toast="電子發票載具（示意）"><span class="grow">電子發票載具</span><span class="chev">›</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== 線上購物 ========== -->
+  <section class="screen" id="tab-shop">
+    <div class="header"><div style="font-size:17px;font-weight:600;color:#222">線上購物</div>
+      <svg class="tap" data-open="cart" style="width:24px;height:24px" viewBox="0 0 26 26" fill="none" stroke="#555" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M2 3h3l3 13h12l3-9H7"/><circle cx="10" cy="21" r="1.3"/><circle cx="18" cy="21" r="1.3"/></svg></div>
+    <div class="scroll" style="background:#f5f5f7">
+      <div class="searchbox tap" data-open="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="2"><circle cx="10.5" cy="10.5" r="7.5"/><path d="M16 16l5.5 5.5"/></svg><span style="color:#aaa;font-size:15px">搜尋商品</span></div>
+      <div class="chips" id="shopChips"></div>
+      <div class="pgrid" id="shopGrid"></div>
+    </div>
+  </section>
+
+  <!-- ========== 會員中心 ========== -->
+  <section class="screen" id="tab-me">
+    <div class="scroll" style="background:#f5f5f7">
+      <div class="profile">
+        <div class="avatar"><svg viewBox="0 0 26 26" fill="none" stroke="#fff" stroke-width="1.8"><circle cx="13" cy="10" r="4.5"/><path d="M4.5 22c2-4 5-6 8.5-6s6.5 2 8.5 6"/></svg></div>
+        <div><b>訪客</b><small>登入後享有會員專屬優惠</small></div>
+        <button class="loginbtn tap" data-toast="登入功能為示意">登入 / 註冊</button>
+      </div>
+      <div class="stat">
+        <div class="tap" data-open="points"><b id="pointVal2">0</b>會員點數</div>
+        <div class="tap" data-open="coupons"><b id="couponVal2">0</b>折價券</div>
+        <div class="tap" data-open="cart"><b id="cartVal2">0</b>購物車</div>
+      </div>
+      <div class="list">
+        <button class="li tap" data-open="myplan"><span class="grow">我的守護方案</span><span class="tag" id="mePlanTag">未訂閱</span><span class="chev">›</span></button>
+        <button class="li tap" data-open="records"><span class="grow">我的家電（數位病歷）</span><span class="chev">›</span></button>
+        <button class="li tap" data-open="orders"><span class="grow">我的訂單</span><span class="chev">›</span></button>
+        <button class="li tap" data-open="warranty"><span class="grow">我的保固</span><span class="chev">›</span></button>
+        <button class="li tap" data-open="repair"><span class="grow">維修進度</span><span class="chev">›</span></button>
+        <button class="li tap" data-open="favorites"><span class="grow">收藏清單</span><span class="chev">›</span></button>
+      </div>
+      <div class="list">
+        <button class="li tap" data-open="stores"><span class="grow">常用門市</span><span class="chev">›</span></button>
+        <button class="li tap" data-open="settings"><span class="grow">設定</span><span class="chev">›</span></button>
+        <button class="li tap" data-toast="客服中心（示意）"><span class="grow">客服中心</span><span class="chev">›</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== 底部導覽 ========== -->
+  <nav class="tabbar">
+    <div class="tab tap active" data-tab="home"><svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path class="fillme" d="M2 11L13 3l11 8v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/><path class="inner" d="M13 9.5l1.4 2.8 3.1.4-2.2 2.2.5 3-2.8-1.5-2.8 1.5.5-3-2.2-2.2 3.1-.4z" stroke-width="1.2"/></svg>首頁</div>
+    <div class="tab tap" data-tab="sub"><svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path class="fillme" d="M13 2.5l9 3.2v6.6c0 5.6-3.9 9.4-9 11.2-5.1-1.8-9-5.6-9-11.2V5.7z"/><path class="inner" d="M9 13l2.8 2.8L17.5 10"/></svg>訂閱制</div>
+    <div class="tab tap" data-tab="pay"><svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M5 7V5a2 2 0 0 1 2-2h14"/><rect class="fillme" x="3" y="7" width="20" height="15" rx="2"/><path class="inner" d="M17 14.5h1"/></svg>行動支付</div>
+    <div class="tab tap" data-tab="shop"><svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path class="fillme" d="M2 3h3l3 13h12l3-9H7"/><circle cx="10" cy="21" r="1.3"/><circle cx="18" cy="21" r="1.3"/></svg>線上購物<span class="cart-badge" id="cartBadge">0</span></div>
+    <div class="tab tap" data-tab="me"><svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="13" cy="13" r="11"/><circle class="fillme" cx="13" cy="10" r="4"/><path d="M5.5 20.5c2-3.5 4.5-5 7.5-5s5.5 1.5 7.5 5"/></svg>會員中心</div>
+  </nav>
+
+  <div class="home-ind"></div>
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+/* ---------- 資料（皆為示意） ---------- */
+const PRODUCTS = [
+  {n:'65吋 4K 量子點智慧電視', p:32900, t:'tv'},
+  {n:'55吋 4K 智慧聯網電視', p:18990, t:'tv'},
+  {n:'43吋 FHD 液晶電視', p:9990, t:'tv'},
+  {n:'一級能效 變頻分離式冷氣 5-7坪', p:29900, t:'ac'},
+  {n:'變頻冷暖 窗型冷氣 4-6坪', p:21500, t:'ac'},
+  {n:'雙門變頻冰箱 480L', p:25900, t:'fridge'},
+  {n:'滾筒洗脫烘 12kg', p:27800, t:'washer'},
+  {n:'iPhone Duo 256GB', p:0, t:'phone'},
+  {n:'無線手持吸塵器', p:8990, t:'vac'},
+  {n:'變頻冷暖 分離式冷氣 8-10坪', p:41900, t:'ac'},
+];
+const CATS = [['all','全部'],['tv','電視'],['ac','冷氣'],['fridge','冰箱'],['washer','洗衣機'],['phone','手機'],['vac','清潔家電']];
+const NEWS = [
+  ['家電守護方案 上線','linear-gradient(120deg,#0b3c5d,#1a9cb3)','到府清洗・技師檢測・維修折扣，月付 NT$199 起','plans'],
+  ['年終慶 好禮多重送','linear-gradient(120deg,#d6083b,#ff6a3d)','活動期間指定商品享優惠'],
+  ['冷氣季 安裝快速到府','linear-gradient(120deg,#1f6fd1,#5ec6f2)','冷氣推薦與安裝服務說明'],
+  ['iPhone Duo 新上市','linear-gradient(120deg,#333,#777)','全新折疊手機，歡迎門市體驗'],
+  ['節能家電 換新更省電','linear-gradient(120deg,#13a05b,#7fd36b)','節能家電選購小知識'],
+  ['會員日 點數加碼','linear-gradient(120deg,#7a3cd6,#c26bf0)','會員專屬回饋活動'],
+];
+const STORES = [['中山門市','台北市中山區○○路 123 號','0.8 km'],['信義門市','台北市信義區○○路 45 號','2.1 km'],['板橋門市','新北市板橋區○○路 67 號','5.4 km'],['三重門市','新北市三重區○○路 89 號','6.2 km'],['桃園門市','桃園市桃園區○○路 10 號','28 km']];
+
+let cart = [];      // {i, q}
+let favs = new Set();
+let points = 0, coupons = [];   // coupons: {k:'repair'|'goods'|'new', t, s}
+
+/* ---------- 工具 ---------- */
+const $ = s => document.querySelector(s);
+const money = n => n ? 'NT$ ' + n.toLocaleString() : '請洽門市';
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1600)}
+
+function pimg(t){
+  const R='#D6083B',G='#9a9aa0';
+  const s={
+    tv:`<rect x="6" y="12" width="52" height="34" rx="3" fill="#2b2b30"/><rect x="9" y="15" width="46" height="28" fill="url(#g1)"/><path d="M24 50h16M32 46v4" stroke="${G}" stroke-width="2.5" stroke-linecap="round"/>`,
+    ac:`<rect x="4" y="20" width="56" height="20" rx="5" fill="#fff" stroke="${G}" stroke-width="2"/><path d="M10 33h44" stroke="${G}" stroke-width="2"/><circle cx="52" cy="26" r="1.6" fill="${R}"/><path d="M16 46l-2 6M32 46v7M48 46l2 6" stroke="#8cc8f0" stroke-width="2.5" stroke-linecap="round"/>`,
+    fridge:`<rect x="16" y="4" width="32" height="56" rx="4" fill="#fff" stroke="${G}" stroke-width="2"/><path d="M16 24h32" stroke="${G}" stroke-width="2"/><path d="M42 12v6M42 30v10" stroke="${R}" stroke-width="2.5" stroke-linecap="round"/>`,
+    washer:`<rect x="10" y="6" width="44" height="52" rx="4" fill="#fff" stroke="${G}" stroke-width="2"/><path d="M10 16h44" stroke="${G}" stroke-width="2"/><circle cx="32" cy="37" r="13" fill="#dceefa" stroke="${G}" stroke-width="2"/><circle cx="46" cy="11" r="2" fill="${R}"/>`,
+    phone:`<rect x="10" y="10" width="44" height="44" rx="5" fill="#1c1c1e"/><rect x="13" y="13" width="38" height="38" rx="3" fill="url(#g1)"/><path d="M32 13v38" stroke="#0003"/>`,
+    vac:`<path d="M40 6l-14 40" stroke="${G}" stroke-width="4" stroke-linecap="round"/><rect x="34" y="4" width="14" height="16" rx="4" fill="${R}"/><path d="M14 46h20l2 8H12z" fill="#555"/>`
+  }[t];
+  return `<svg viewBox="0 0 64 64"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9fc4f0"/><stop offset="1" stop-color="#f3d2b5"/></linearGradient></defs>${s}</svg>`;
+}
+function pcard(i){const p=PRODUCTS[i];return `<div class="pcard tap" data-open="product:${i}"><div class="pimg">${pimg(p.t)}</div><div class="pname">${p.n}</div><div class="pprice">${p.p?'<small>NT$</small> '+p.p.toLocaleString():'<small>請洽門市</small>'}</div></div>`}
+
+/* ---------- 首頁 & 分頁內容 ---------- */
+$('#hotList').innerHTML = [7,0,3,5,6,8].map(pcard).join('');
+let shopCat='all';
+function renderShop(){
+  $('#shopChips').innerHTML = CATS.map(c=>`<button class="chip tap ${c[0]===shopCat?'on':''}" data-cat="${c[0]}">${c[1]}</button>`).join('');
+  $('#shopGrid').innerHTML = PRODUCTS.map((p,i)=>(shopCat==='all'||p.t===shopCat)?pcard(i):'').join('');
+}
+renderShop();
+
+/* ---------- 分頁切換 ---------- */
+let curTab='home';
+function switchTab(name){
+  closeAll();curTab=name;if(name==='sub')renderSubTab();
+  document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id==='tab-'+name));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===name));
+  const sc=document.querySelector('#tab-'+name+' .scroll'); if(sc) sc.scrollTop=0;
+}
+
+/* ---------- 子頁面 ---------- */
+const BACK = `<svg viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4l-8 8 8 8"/></svg>`;
+const stack=[];
+function page(key){
+  const [k,arg]=key.split(':');
+  const list=(items)=>`<div class="list">${items.map(x=>`<button class="li tap" ${x[2]||''}><span class="grow">${x[0]}${x[1]?`<div class="sub-t">${x[1]}</div>`:''}</span><span class="chev">›</span></button>`).join('')}</div>`;
+  const emptyBox=(txt,icon)=>`<div class="empty">${icon||'<svg viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="1.5"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 10h16"/></svg>'}<div>${txt}</div></div>`;
+  switch(k){
+    case 'search': return {t:'搜尋',h:`<div class="searchbox"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="2"><circle cx="10.5" cy="10.5" r="7.5"/><path d="M16 16l5.5 5.5"/></svg><input id="q" placeholder="輸入商品名稱，例如：冷氣" autocomplete="off"></div>
+      <div class="label">熱門搜尋</div><div class="chips">${['冷氣','電視','iPhone Duo','冰箱','洗衣機','吸塵器'].map(w=>`<button class="chip tap" data-q="${w}">${w}</button>`).join('')}</div><div class="pgrid" id="qres"></div>`, after:()=>{const q=$('#q');setTimeout(()=>q.focus(),350);q.oninput=()=>doSearch(q.value)}};
+    case 'notice': return {t:'通知',h:list([['年終慶活動開跑','2026/12/11',`data-open="promo:年終慶 好禮多重送"`],['iPhone Duo 新品上市','2026/12/09',`data-open="product:7"`],['冷氣季到府安裝服務','2026/12/05',`data-open="promo:冷氣季 安裝快速到府"`]])};
+    case 'scan': return {t:'掃描條碼',h:`<div class="scanner"><div class="frame"></div>將條碼放入框內即可掃描<button class="btn ghost tap" style="width:200px;margin-top:30px;background:transparent" data-toast="已開啟手電筒（示意）">開啟手電筒</button></div>`};
+    case 'points': return {t:'會員點數',h:`<div class="hero"><div class="big"><span id="ptBig">${points}</span><small>點</small></div><p>點數可於結帳時折抵消費</p></div><button class="btn tap" data-act="getpoint">領取每日簽到點數 +10</button><div class="label">點數紀錄</div>${points?list([['每日簽到','+'+points+' 點']]):emptyBox('目前沒有點數紀錄')}`};
+    case 'coupons': return {t:'會員折價券',h:`<div class="hero"><div class="big"><span>${coupons.length}</span><small>張</small></div><p>可使用的折價券</p></div><button class="btn tap" data-act="getcoupon">領取新會員折價券</button>${sub?'':planEntryHTML('inline-entry')}${coupons.length?list(coupons.map(c=>[c.t,c.s])):emptyBox('尚無可用折價券')}`};
+    case 'carbon': return {t:'減碳貢獻',h:`<div class="hero"><svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="#eee" stroke-width="10"/><circle cx="50" cy="50" r="42" fill="none" stroke="#2a9d3a" stroke-width="10" stroke-dasharray="264" stroke-dashoffset="250" stroke-linecap="round" transform="rotate(-90 50 50)"/><text x="50" y="50" text-anchor="middle" font-size="20" font-weight="700" fill="#2a9d3a">0</text><text x="50" y="66" text-anchor="middle" font-size="9" fill="#888">kg CO₂e</text></svg><p>購買節能家電、使用電子發票都能累積減碳貢獻</p></div>${list([['如何累積減碳貢獻'],['節能家電專區','',`data-open="promo:節能家電 換新更省電"`],['電子發票說明']])}`};
+    case 'manager': return {t:'店長推薦',h:`<div class="pgrid">${[0,3,5,6,8,7].map(pcard).join('')}</div>`};
+    case 'warranty': return {t:'保固服務',h:`${planEntryHTML('inline-entry')}${emptyBox('目前沒有已登錄的保固商品','<svg viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="1.5"><path d="M12 3l8 3v6c0 5-4 8-8 10-4-2-8-5-8-10V6z"/></svg>')}<button class="btn tap" data-toast="保固登錄（示意）">登錄保固</button><button class="btn ghost tap" data-toast="延長保固說明（示意）">延長保固方案</button>`};
+    case 'stores': return {t:'門市查詢',h:`<div class="searchbox"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="2"><circle cx="10.5" cy="10.5" r="7.5"/><path d="M16 16l5.5 5.5"/></svg><input placeholder="輸入縣市或門市名稱" id="sq"></div><div id="slist">${storeList('')}</div>`, after:()=>{$('#sq').oninput=e=>$('#slist').innerHTML=storeList(e.target.value)}};
+    case 'store': {const s=STORES[+arg];return {t:s[0],h:`<div style="height:180px;background:repeating-linear-gradient(0deg,#e8eef3 0 1px,#f4f7f9 1px 30px),repeating-linear-gradient(90deg,#e8eef3 0 1px,transparent 1px 30px);display:flex;align-items:center;justify-content:center"><svg width="40" height="40" viewBox="0 0 40 40"><path d="M20 38c-3-6-12-12-12-21a12 12 0 0 1 24 0c0 9-9 15-12 21z" fill="#D6083B"/><circle cx="20" cy="17" r="5" fill="#fff"/></svg></div>${list([[s[0],s[1]],['營業時間','每日 11:00 – 22:00'],['距離',s[2]]])}<button class="btn tap" data-toast="開啟導航（示意）">導航前往</button><button class="btn ghost tap" data-toast="撥打門市電話（示意）">撥打電話</button>`}}
+    case 'videos': return {t:'影音專區',h:['冷氣選購教學','電視尺寸怎麼挑','洗衣機保養小撇步','掃地機器人實測'].map((v,i)=>`<button class="video tap" data-toast="播放：${v}（示意）"><div class="vthumb" style="background:${['linear-gradient(120deg,#1f6fd1,#5ec6f2)','linear-gradient(120deg,#333,#666)','linear-gradient(120deg,#13a05b,#7fd36b)','linear-gradient(120deg,#d6083b,#ff6a3d)'][i]}"><div class="play"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M8 5l12 7-12 7z"/></svg></div><span class="dur">0${i+2}:3${i}</span></div><div class="nt" style="padding:10px 14px;font-size:14px;color:#333">${v}</div></button>`).join('')};
+    case 'cat': return {t:arg==='ac'?'空調推薦':'電視推薦',h:`<div class="pgrid">${PRODUCTS.map((p,i)=>p.t===arg?pcard(i):'').join('')}</div>`};
+    case 'repair': return {t:'線上報修',h:`${sub?`<div class="note" style="margin:12px 12px 0">守護方案會員：維修費 ${P_(sub.id).rp}（每次上限 ${nt(P_(sub.id).cap)}），送出時自動套用折價券。</div>`:planEntryHTML('inline-entry')}<div class="label">選擇報修商品類別</div><div class="chips" id="rc">${['冷氣','電視','冰箱','洗衣機','手機','其他'].map((c,i)=>`<button class="chip tap ${i?'':'on'}" data-pick="rc">${c}</button>`).join('')}</div><div class="label">報修流程</div><div class="step"><b>1</b>選擇商品與問題類型</div><div class="step"><b>2</b>預約到府或送修門市</div><div class="step"><b>3</b>技師處理並回報進度</div><button class="btn tap" data-toast="已送出報修（示意）">下一步</button>`};
+    case 'product': {const i=+arg,p=PRODUCTS[i];return {t:'商品介紹',h:`<div class="detail-img">${pimg(p.t)}</div><div class="detail-info"><h4>${p.n}</h4><div class="pprice">${money(p.p)}</div><div class="tags"><span>門市取貨</span><span>宅配到府</span><span>可累積點數</span></div></div>${['ac','washer','tv','fridge'].includes(p.t)?planEntryHTML('inline-entry'):''}${list([['規格說明'],['保固資訊','原廠保固一年'],['可取貨門市','',`data-open="stores"`]])}<div style="height:80px"></div>`,foot:`<div class="buybar"><button class="tap" style="flex:0 0 60px;color:${favs.has(i)?'#D6083B':'#888'}" data-fav="${i}">${favs.has(i)?'♥':'♡'}<div style="font-size:11px">收藏</div></button><button class="tap" style="border:1px solid #D6083B;color:#D6083B" data-add="${i}">加入購物車</button><button class="tap" style="background:#D6083B;color:#fff" data-buy="${i}">立即購買</button></div>`}}
+    case 'cart': return {t:'購物車',h:cartHTML()};
+    case 'promo': return {t:'活動',h:`<div style="height:200px;background:linear-gradient(120deg,#d6083b,#ff6a3d);display:flex;align-items:center;justify-content:center;color:#fff;font-size:24px;font-weight:700;text-align:center;padding:20px">${arg}</div><div style="background:#fff;padding:18px;font-size:14px;color:#555;line-height:1.8">活動內容示意。這裡可放活動期間、適用商品與注意事項。</div><div class="label">活動商品</div><div class="pgrid">${[0,3,5,6].map(pcard).join('')}</div>`};
+    case 'newarrival': return {t:'新品上市',h:`<div class="pgrid">${[7,0,8,6].map(pcard).join('')}</div>`};
+    case 'deals': return {t:'優惠活動',h:NEWS.map(n=>`<button class="news tap" data-open="${n[3]||'promo:'+n[0]}"><div class="nimg" style="background:${n[1]}">${n[0]}</div></button>`).join('')};
+    case 'catalog': return {t:'電子型錄',h:list([['12月家電型錄','共 24 頁',`data-toast="開啟型錄（示意）"`],['冷氣專刊','共 16 頁',`data-toast="開啟型錄（示意）"`],['手機與周邊','共 12 頁',`data-toast="開啟型錄（示意）"`]])};
+    case 'events': return {t:'活動報名',h:list([['家電保養講座','12/20（六）14:00',`data-toast="已報名（示意）"`],['新品體驗會','12/27（六）15:00',`data-toast="已報名（示意）"`]])};
+    case 'orders': return {t:'我的訂單',h:emptyBox('目前沒有訂單')};
+    case 'favorites': return {t:'收藏清單',h:favs.size?`<div class="pgrid">${[...favs].map(pcard).join('')}</div>`:emptyBox('還沒有收藏的商品')};
+    case 'settings': return {t:'設定',h:list([['通知設定'],['隱私權政策'],['關於 App','版本 1.0（原型）']])};
+    case 'plans': return plansPage();
+    case 'myplan': return sub?myplanPage():plansPage();
+    case 'rules': return {t:'方案規則與注意事項',h:`<div style="background:#fff;margin-top:12px;padding:18px 12px 8px"><ol class="rules">${RULES.map(r=>`<li>${r}</li>`).join('')}</ol></div>`};
+    case 'records': return recordsPage();
+    case 'device': return devicePage(+arg);
+    case 'ticket': return ticketPage(+arg);
+    case 'privacy': return privacyPage();
+    case 'cancel': {
+      if(!sub) return plansPage();
+      const p=P_(sub.id),left=11,fee=Math.round(left*p.m*0.3),used=sub.bookings.length;
+      return {t:'解約試算',h:`<div class="hero" style="padding:24px 20px"><p style="margin:0">預估違約金</p><div class="big" style="font-size:36px;margin-top:4px">${nt(fee)}</div><p>剩餘 ${left} 期月費 × 30%</p></div>
+        <div class="list"><div class="kv"><span>目前方案</span><b>方案${p.id}・${p.name}</b></div><div class="kv"><span>月費</span><b>${nt(p.m)}</b></div><div class="kv"><span>已繳 / 剩餘期數</span><b>1 期 / ${left} 期</b></div><div class="kv"><span>違約金計算</span><b>${left} × ${nt(p.m)} × 30%</b></div><div class="kv"><span>已使用福利差價</span><b>${used?'依已使用項目結算':'NT$0'}</b></div></div>
+        <div class="note">解約後，未使用的權益與方案折價券將一併失效。</div>
+        <button class="btn tap" data-back>保留我的方案</button><button class="btn ghost tap" style="color:#888;border-color:#ddd" data-act="cancelPlan">確認解約</button>`};
+    }
+  }
+  return {t:'頁面',h:emptyBox('示意頁面')};
+}
+function storeList(q){return list2(STORES.map((s,i)=>[s,i]).filter(([s])=>!q||s[0].includes(q)||s[1].includes(q)))}
+function list2(arr){return arr.length?`<div class="list">${arr.map(([s,i])=>`<button class="li tap" data-open="store:${i}"><span class="grow">${s[0]}<div class="sub-t">${s[1]}</div></span><span style="font-size:12px;color:#D6083B">${s[2]}</span><span class="chev">›</span></button>`).join('')}</div>`:'<div class="empty">找不到符合的門市</div>'}
+function doSearch(v){v=v.trim();$('#qres').innerHTML=v?(PRODUCTS.map((p,i)=>p.n.includes(v)||({'冷氣':'ac','電視':'tv','冰箱':'fridge','洗衣機':'washer','手機':'phone','吸塵器':'vac'}[v]===p.t)?pcard(i):'').join('')||'<div class="empty" style="grid-column:1/-1">找不到相關商品</div>'):''}
+function cartHTML(){
+  if(!cart.length) return `<div class="empty"><svg viewBox="0 0 26 26" fill="none" stroke="#999" stroke-width="1.5"><path d="M2 3h3l3 13h12l3-9H7"/><circle cx="10" cy="21" r="1.3"/><circle cx="18" cy="21" r="1.3"/></svg><div>購物車是空的</div></div><button class="btn ghost tap" data-tab="shop">去逛逛</button>`;
+  const total=cart.reduce((s,c)=>s+PRODUCTS[c.i].p*c.q,0);
+  return `<div class="list">${cart.map((c,k)=>{const p=PRODUCTS[c.i];return `<div class="li"><div class="pimg" style="width:64px;height:64px;flex:none">${pimg(p.t).replace('<svg','<svg style="width:44px;height:44px"')}</div><span class="grow" style="font-size:14px">${p.n}<div class="pprice" style="font-size:14px">${money(p.p)}</div></span><div class="qty"><button data-q-="${k}">−</button><span>${c.q}</span><button data-q+="${k}">+</button></div></div>`}).join('')}</div>
+  <div style="background:#fff;padding:16px 18px;display:flex;justify-content:space-between;font-size:15px"><span>合計</span><b style="color:#D6083B;font-size:18px">NT$ ${total.toLocaleString()}</b></div><button class="btn tap" data-toast="示意畫面，不會實際結帳">前往結帳</button>`;
+}
+function openPage(key){
+  if(key==='plans'&&sub) selPlan=PLANS[Math.min(PI(sub.id)+1,2)].id;
+  const P=page(key);
+  const el=document.createElement('div');
+  el.className='sub'+(/^(plans|myplan|cancel|rules|records|device|ticket|privacy)/.test(key)?' guard':'')+(/^(records|device|ticket|privacy)/.test(key)?' rec':'');
+  el.innerHTML=`<div class="subhead"><button class="tap" data-back>${BACK}</button><h3>${P.t}</h3><button></button></div><div class="subbody">${P.h}</div><div class="foot">${P.foot||''}</div>`;
+  el.dataset.key=key;
+  $('#phone').insertBefore(el,$('.home-ind'));
+  stack.push(el);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('in')));
+  if(P.after)P.after();
+  enableSwipeBack(el);
+}
+function back(){const el=stack.pop();if(!el)return;el.classList.remove('in');el.style.transform='';setTimeout(()=>el.remove(),320)}
+function closeAll(){closeSheet(true);while(stack.length){stack.pop().remove()}}
+function refreshTop(){renderSubTab();const el=stack[stack.length-1];if(!el)return;const P=page(el.dataset.key);el.querySelector('.subbody').innerHTML=P.h;el.querySelector('.foot').innerHTML=P.foot||'';el.querySelector('.subhead h3').textContent=P.t;if(P.after)P.after()}
+function enableSwipeBack(el){
+  let sx=null,dx=0;
+  el.addEventListener('pointerdown',e=>{const r=el.getBoundingClientRect();if(e.clientX-r.left<28){sx=e.clientX;el.style.transition='none'}});
+  el.addEventListener('pointermove',e=>{if(sx===null)return;dx=Math.max(0,e.clientX-sx);el.style.transform=`translateX(${dx}px)`});
+  const end=()=>{if(sx===null)return;el.style.transition='';sx=null;if(dx>110)back();else el.style.transform='';dx=0};
+  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+}
+function updateCounts(){
+  const n=cart.reduce((s,c)=>s+c.q,0);
+  const b=$('#cartBadge');b.textContent=n;b.style.display=n?'flex':'none';
+  $('#cartVal2').textContent=n;
+  $('#pointVal').textContent=$('#pointVal2').textContent=points;
+  $('#couponVal').textContent=$('#couponVal2').textContent=coupons.length;
+  const tg=$('#mePlanTag');tg.textContent=sub?'方案'+sub.id+' 守護中':'未訂閱';tg.className='tag'+(sub?' red':'');
+}
+
+/* ---------- 守護方案（訂閱制） ---------- */
+const PLANS=[
+  {id:'A',name:'輕享守護',m:199,y:2388,single:2899,approx:false,clean:'冷氣或洗衣機二選一，1 台／年',check:'會員價 NT$250（原 NT$500），每年 1 次',repair:'9 折 × 1 張，每次上限 NT$300',rp:'9 折',cap:300,goods:'',q:{any:1,check:1},checkFee:250},
+  {id:'B',name:'安心守護',m:349,y:4188,single:5574,approx:true,clean:'冷氣＋洗衣機，各 1 台／年',check:'每年 2 次免檢測費',repair:'85 折 × 1 張，每次上限 NT$500',rp:'85 折',cap:500,goods:'',q:{ac:1,washer:1,check:2},checkFee:0},
+  {id:'C',name:'全家守護',m:519,y:6228,single:8598,approx:true,clean:'冷氣 2 台＋洗衣機 1 台／年',check:'每年 3 次免檢測費',repair:'8 折 × 1 張，每次上限 NT$800',rp:'8 折',cap:800,goods:'NT$500（滿 NT$5,000，每季每店限量 10 張）',q:{ac:2,washer:1,check:3},checkFee:0},
+];
+const RULES=[
+  '免費清洗限 10–3 月（淡季）預約；4–9 月需加價 NT$150 或排候補；不含零件費、室外機（會員加洗 NT$450）、危險施工費、吊隱式冷氣。',
+  '滾筒洗衣機需補差價 NT$1,500。',
+  '商品券僅限大型家電，每季線上開搶；優惠券效期一年、不得折現、不可疊加。',
+  '方案間可升級（補差額），不可降級；提前解約需付剩餘月費 30% 作為違約金，並退回已使用福利差價。'
+];
+let sub=null, selPlan='B', accOpen={cmp:false,rules:false}, bk=null, sheetRender=null;
+const P_=id=>PLANS.find(p=>p.id===id), PI=id=>PLANS.findIndex(p=>p.id===id);
+const nt=n=>'NT$'+n.toLocaleString();
+function ym(off){const d=new Date();d.setMonth(d.getMonth()+off,1);return d.getFullYear()+'/'+String(d.getMonth()+1).padStart(2,'0')}
+function months(){const a=[],m0=new Date().getMonth();for(let i=0;i<6;i++)a.push((m0+i)%12+1);return a}
+function remain(){const q=P_(sub.id).q,u=sub.used;return{any:(q.any||0)-u.any,ac:(q.ac||0)-u.ac,washer:(q.washer||0)-u.washer,check:Math.max(0,q.check-u.check)}}
+function cleanLeft(){const r=remain();return sub.id==='A'?r.any:Math.max(0,r.ac)+Math.max(0,r.washer)}
+const planCoupon=p=>({k:'repair',t:'維修費 '+p.rp+'券（守護方案）',s:'每次折抵上限 '+nt(p.cap)+'・效期一年・不得折現、不可疊加'});
+const SHIELD='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3l8 3v6c0 5-4 8-8 10-4-2-8-5-8-10V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>';
+function planEntryHTML(cls=''){
+  if(!sub) return `<button class="plan-entry tap ${cls}" data-open="plans"><span class="pe-ic">${SHIELD}</span><span><b>家電守護方案<span class="tag red">月付 199 起</span></b><small>到府清洗・技師檢測・維修折扣</small></span><span class="go">看方案 ›</span></button>`;
+  const p=P_(sub.id);
+  return `<button class="plan-entry tap ${cls}" data-open="myplan"><span class="pe-ic">${SHIELD}</span><span><b>方案${p.id} ${p.name}<span class="tag red">守護中</span></b><small>剩餘清洗 ${cleanLeft()} 次・檢測 ${remain().check} 次</small></span><span class="go">我的方案 ›</span></button>`;
+}
+function renderPlanEntry(){$('#planEntry').innerHTML=planEntryHTML()}
+const BI={
+  clean:'<rect x="3" y="6" width="18" height="7" rx="2"/><path d="M7 17l-1 3M12 17v3M17 17l1 3"/>',
+  video:'<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/>',
+  check:'<circle cx="11" cy="11" r="6"/><path d="M16 16l5 5"/>',
+  repair:'<path d="M15 4a5 5 0 0 0-4.6 6.9L4 17.3 6.7 20l6.4-6.4A5 5 0 0 0 20 9l-3 1-2-2z"/>',
+  goods:'<path d="M3 12l9-9h8v8l-9 9z"/><circle cx="15.5" cy="8.5" r="1.5"/>',
+  care:'<path d="M12 20s-8-5-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15 12 20 12 20z"/>'
+};
+const bic=k=>`<span class="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${BI[k]}</svg></span>`;
+
+function plansPage(){
+  const cur=sub?PI(sub.id):-1, si=PI(selPlan), p=PLANS[si];
+  const cards=PLANS.map((x,i)=>{const off=sub&&i<cur,isCur=sub&&i===cur;
+    return `<div class="pc tap ${x.id===selPlan?'sel':''} ${off?'off':''}" data-plan="${x.id}">${isCur?'<span class="rib" style="background:#333">目前方案</span>':(!sub&&x.id==='B'?'<span class="rib">推薦</span>':'')}<i class="chk"></i><div class="pid">方案 ${x.id}</div><div class="pn">${x.name}</div><div class="pm"><small>NT$</small>${x.m}<small>/月</small></div><div class="py">年繳 ${nt(x.y)}</div><div class="save" ${off?'style="background:#f2f2f4;color:#999"':''}>${off?'不可降級':'省'+(x.approx?'約 ':' ')+nt(x.single-x.y)}</div></div>`}).join('');
+  const rows=[['clean','免費到府清洗',p.clean],['video','LINE 視訊諮詢','營業時間內不限次數'],['check','外包技師到府檢測',p.check],['repair','維修費用折價券',p.repair],['goods','商品折價券',p.goods||'方案 C 專屬權益',!p.goods],['care','保養提醒＋數位病歷','設備資料、保養提醒、一鍵真人求助',false,'records']];
+  const ben=rows.map(r=>`<div class="benefit ${r[3]?'dim':''} ${r[4]?'tap':''}" ${r[4]?`data-open="${r[4]}"`:''}>${bic(r[0])}<div style="flex:1"><div class="bt">${r[1]}</div><div class="bv">${r[2]}</div></div>${r[4]?'<span class="chev" style="color:#c4c4c8;align-self:center">看功能 ›</span>':''}</div>`).join('');
+  const T=[['月費（含稅）',x=>nt(x.m)],['年繳總額',x=>nt(x.y)],['免費到府清洗',x=>x.clean],['LINE 視訊諮詢',()=>'營業時間內不限次數'],['外包技師到府檢測',x=>x.check],['維修費用折價券',x=>x.repair],['商品折價券',x=>x.goods||'—'],['保養提醒＋數位病歷',()=>'✓'],['同內容單買價格',x=>(x.approx?'約 ':'')+nt(x.single)]];
+  const table=`<table class="cmp"><tr><th></th>${PLANS.map((x,i)=>`<th class="${i===si?'hl':''}">方案${x.id}<br>${x.name}</th>`).join('')}</tr>${T.map(r=>`<tr><td>${r[0]}</td>${PLANS.map((x,i)=>`<td class="${i===si?'hl':''}">${r[1](x)}</td>`).join('')}</tr>`).join('')}</table>`;
+  const h=`<div class="plan-hero"><h2>家電守護方案</h2><p>到府清洗、技師檢測、維修折扣，一個方案全包。</p></div>
+    <div class="plan-cards">${cards}</div>
+    <div style="background:#fff;margin-top:12px;padding-bottom:16px"><div class="label" style="padding-top:16px">方案${p.id}・${p.name} 包含</div>${ben}<div style="height:14px"></div>
+    <div class="value-bar"><span>同內容單買 <s>${p.approx?'約 ':''}${nt(p.single)}</s></span><span>方案年繳 <b>${nt(p.y)}</b></span></div>
+    <div class="label" style="padding-top:20px">服務範圍一眼看懂</div>
+    <div class="scope"><div class="sc-col in"><b>✓ 方案內包含</b><ul><li>淡季（10–3 月）到府清洗</li><li>技師到府檢測</li><li>LINE 視訊諮詢</li><li>維修費折價券</li><li>保養提醒＋數位病歷</li></ul></div>
+    <div class="sc-col out"><b>＄ 需另行收費</b><ul><li>零件費、危險施工費</li><li>旺季清洗加價 NT$150</li><li>室外機加洗 NT$450</li><li>滾筒洗衣機補差 NT$1,500</li><li>吊隱式冷氣不適用</li></ul></div></div></div>
+    <div class="acc ${accOpen.cmp?'open':''}"><button class="acc-h" data-acc="cmp">完整方案比較<i>›</i></button><div class="acc-b">${table}</div></div>
+    <div class="acc ${accOpen.rules?'open':''}"><button class="acc-h" data-acc="rules">方案規則與注意事項<i>›</i></button><div class="acc-b"><ol class="rules">${RULES.map(r=>`<li>${r}</li>`).join('')}</ol></div></div>
+    <div style="height:96px"></div>`;
+  let btn;
+  if(!sub) btn=`<button class="tap" data-act="subscribe">立即訂閱</button>`;
+  else if(si===cur) btn=`<button disabled>目前方案</button>`;
+  else if(si<cur) btn=`<button disabled>不可降級</button>`;
+  else btn=`<button class="tap" data-act="upgrade">升級方案</button>`;
+  const foot=`<div class="planbar"><div class="pb-l">方案${p.id} ${p.name}<b>${nt(p.m)}<small> /月・每天約 ${Math.round(p.m/30)} 元</small></b></div>${btn}</div>`;
+  return {t:'守護方案',h,foot};
+}
+
+function myplanPage(){
+  const p=P_(sub.id),r=remain(),rc=coupons.filter(c=>c.k==='repair').length;
+  const box=(t,v,tot)=>`<div class="qbox"><small>${t}</small><b>${Math.max(0,v)}<span> / ${tot} 次</span></b></div>`;
+  let boxes=sub.id==='A'?box('到府清洗（二選一）',r.any,1)+box('技師檢測（會員價）',r.check,1)
+    :box('冷氣清洗',r.ac,p.q.ac)+box('洗衣機清洗',r.washer,p.q.washer)+box('免費技師檢測',r.check,p.q.check);
+  boxes+=`<div class="qbox"><small>維修折價券（${p.rp}）</small><b>${rc}<span> 張</span></b></div>`;
+  const h=`<div class="mycard"><div class="mc-t">我的守護方案</div><div class="mc-n">方案${p.id}・${p.name}</div><div class="mc-row"><span>合約 ${sub.start} – ${sub.end}</span><span>${nt(p.m)} / 月</span></div><div class="mc-row" style="margin-top:4px"><span>下次扣款 ${sub.next}</span><span>● 守護中</span></div></div>
+    <div class="label" style="padding-top:4px">本年度剩餘權益</div><div class="quota">${boxes}</div>
+    <div class="list">
+      <button class="li tap" data-sheet="clean"><span class="grow">預約到府清洗<div class="sub-t">10–3 月淡季預約免加價</div></span><span class="chev">›</span></button>
+      <button class="li tap" data-sheet="check"><span class="grow">預約技師到府檢測<div class="sub-t">${p.checkFee?'會員價 NT$250（原 NT$500）':'免檢測費'}</div></span><span class="chev">›</span></button>
+      <button class="li tap" data-toast="開啟 LINE 視訊諮詢（示意）"><span class="grow">LINE 視訊諮詢<div class="sub-t">營業時間內不限次數</div></span><span class="chev">›</span></button>
+      <button class="li tap" data-open="records"><span class="grow">家電數位病歷＋保養提醒<div class="sub-t">設備資料、保養提醒、一鍵真人求助</div></span><span class="chev">›</span></button>
+      ${p.goods?`<button class="li tap" data-act="grab"><span class="grow">商品折價券線上開搶<div class="sub-t">NT$500・滿 NT$5,000・每季每店限量 10 張</div></span><span class="tag ${sub.gotGoods?'':'red'}">${sub.gotGoods?'本季已領':'開搶中'}</span></button>`:''}
+    </div>
+    ${sub.bookings.length?`<div class="label">預約紀錄</div><div class="list">${sub.bookings.map(b=>`<div class="li"><span class="grow">${b.t}<div class="sub-t">${b.d}</div></span><span style="font-size:13px;color:var(--red)">${b.fee?nt(b.fee):'免費'}</span></div>`).join('')}</div>`:''}
+    <div class="list">
+      ${sub.id!=='C'?`<button class="li tap" data-open="plans"><span class="grow">升級方案<div class="sub-t">補差額即可升級，權益立即生效</div></span><span class="chev">›</span></button>`:''}
+      <button class="li tap" data-open="rules"><span class="grow">方案規則與注意事項</span><span class="chev">›</span></button>
+      <button class="li tap" data-open="cancel"><span class="grow" style="color:#999">解約試算</span><span class="chev">›</span></button>
+    </div>`;
+  return {t:'我的守護方案',h};
+}
+
+/* 底部彈出視窗 */
+function openSheet(fn){
+  closeSheet(true);sheetRender=fn;
+  const m=document.createElement('div');m.className='mask';m.setAttribute('data-closesheet','');
+  const s=document.createElement('div');s.className='sheet guard';s.innerHTML=`<div class="handle"></div><div class="sheet-c">${fn()}</div>`;
+  $('#phone').insertBefore(m,$('.toast'));$('#phone').insertBefore(s,$('.toast'));
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{m.classList.add('in');s.classList.add('in')}));
+}
+function rerenderSheet(){const c=document.querySelector('.sheet .sheet-c');if(c&&sheetRender)c.innerHTML=sheetRender()}
+function closeSheet(instant){document.querySelectorAll('.mask,.sheet').forEach(el=>{if(instant===true)el.remove();else{el.classList.remove('in');setTimeout(()=>el.remove(),300)}});sheetRender=null}
+
+function subscribeSheet(){const p=P_(selPlan);return `<h3>確認訂閱</h3>
+  <div class="kv"><span>方案</span><b>方案${p.id}・${p.name}</b></div>
+  <div class="kv"><span>月費（含稅）</span><b>${nt(p.m)}</b></div>
+  <div class="kv"><span>合約期間</span><b>12 個月（${ym(0)} – ${ym(11)}）</b></div>
+  <div class="kv"><span>年繳總額</span><b>${nt(p.y)}</b></div>
+  <div class="kv total"><span>本月扣款</span><b>${nt(p.m)}</b></div>
+  <div class="note">方案可升級、不可降級。提前解約需付剩餘月費 30% 作為違約金，並退回已使用福利差價。</div>
+  <label class="agree"><input type="checkbox" id="agree">我已閱讀並同意〈方案規則與注意事項〉</label>
+  <button class="btn tap" id="sheetBtn" data-act="doSubscribe" disabled>確認訂閱</button>
+  <div style="text-align:center;font-size:12px;color:#aaa">此為示意畫面，不會實際扣款</div>`}
+function upgradeSheet(){const a=P_(sub.id),b=P_(selPlan);return `<h3>升級方案</h3>
+  <div class="kv"><span>目前方案</span><b>方案${a.id}・${a.name}・${nt(a.m)}/月</b></div>
+  <div class="kv"><span>升級後</span><b>方案${b.id}・${b.name}・${nt(b.m)}/月</b></div>
+  <div class="kv total"><span>每月補差額</span><b>+${nt(b.m-a.m)}</b></div>
+  <div class="kv"><span>生效時間</span><b>立即生效，權益同步升級</b></div>
+  <div class="note">升級後不可降級，合約期間不變（至 ${sub.end}）。已使用的權益次數會延續計算。</div>
+  <label class="agree"><input type="checkbox" id="agree">我了解並同意升級條款</label>
+  <button class="btn tap" id="sheetBtn" data-act="doUpgrade" disabled>確認升級</button>`}
+const okSheet=(title,desc,btnTxt,act)=>()=>`<div class="ok-ic"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#1a8a4a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></div><h3>${title}</h3><p style="text-align:center;font-size:14px;color:#777;padding:0 28px;line-height:1.6">${desc}</p><button class="btn tap" data-act="${act}">${btnTxt}</button>`;
+const bchip=(f,v,txt,dis)=>`<button class="chip tap ${bk[f]===v?'on':''}" data-bk="${f}:${v}" ${dis?'disabled':''}>${txt}</button>`;
+function cleanSheet(){
+  const r=remain(),A=sub.id==='A',canAc=A?r.any>0:r.ac>0,canW=A?r.any>0:r.washer>0;
+  if(!canAc&&!canW) return `<h3>預約到府清洗</h3><div class="empty" style="padding:30px">本年度免費清洗次數已用完</div><button class="btn ghost tap" data-closesheet>知道了</button>`;
+  if(!bk) bk={item:canAc?'ac':'washer',type:canAc?'split':'top',outdoor:false,month:months()[0],peak:'pay'};
+  const peak=bk.month>=4&&bk.month<=9;
+  bk.fee=(bk.item==='ac'&&bk.outdoor?450:0)+(bk.item==='washer'&&bk.type==='drum'?1500:0)+(peak&&bk.peak==='pay'?150:0);
+  bk.isPeak=peak;
+  const left=t=>'剩 '+Math.max(0,A?r.any:r[t]);
+  return `<h3>預約到府清洗</h3>
+  <div class="label" style="padding-top:8px">清洗項目${A?'（二選一）':''}</div><div class="chips">${bchip('item','ac','冷氣（'+left('ac')+'）',!canAc)}${bchip('item','washer','洗衣機（'+left('washer')+'）',!canW)}</div>
+  ${bk.item==='ac'?`<div class="label">冷氣類型</div><div class="chips">${bchip('type','split','分離式')}${bchip('type','window','窗型')}<button class="chip tap ${bk.outdoor?'on':''}" data-bk="outdoor:x">加洗室外機 +NT$450</button></div><div class="note" style="margin-top:10px">吊隱式冷氣不適用；零件費、危險施工費另計。</div>`
+   :`<div class="label">洗衣機類型</div><div class="chips">${bchip('type','top','直立式')}${bchip('type','drum','滾筒式 +NT$1,500')}</div>`}
+  <div class="label">預約月份</div><div class="chips">${months().map(m=>bchip('month',m,m+' 月'+(m>=4&&m<=9?'・旺季':''))).join('')}</div>
+  ${peak?`<div class="label">旺季（4–9 月）安排方式</div><div class="chips">${bchip('peak','pay','加價 NT$150 優先安排')}${bchip('peak','wait','排候補（免加價）')}</div>`:''}
+  <div class="kv total" style="margin-top:14px"><span>應付金額</span><b>${bk.fee?nt(bk.fee):'NT$0（方案內免費）'}</b></div>
+  <button class="btn tap" data-act="doClean">確認預約</button>`;
+}
+function checkSheet(){
+  const p=P_(sub.id),r=remain();
+  if(!bk) bk={item:'冷氣',month:months()[0]};
+  bk.fee=r.check>0?p.checkFee:500;
+  return `<h3>預約技師到府檢測</h3><div class="kv"><span>本年度剩餘${p.checkFee?'會員價':'免費'}次數</span><b>${r.check} 次</b></div>
+  <div class="label">檢測項目</div><div class="chips">${['冷氣','洗衣機','冰箱','電視','其他'].map(x=>bchip('item',x,x)).join('')}</div>
+  <div class="label">預約月份</div><div class="chips">${months().map(m=>bchip('month',m,m+' 月')).join('')}</div>
+  <div class="kv total" style="margin-top:14px"><span>檢測費</span><b>${bk.fee?nt(bk.fee):'NT$0（免檢測費）'}${p.checkFee&&r.check>0?' <s style="font-size:12px;color:#aaa;font-weight:400">NT$500</s>':''}</b></div>
+  <button class="btn tap" data-act="doCheck">確認預約</button>`;
+}
+function goMyPlan(){
+  closeSheet();
+  if(!stack.length&&curTab==='sub'){renderSubTab();$('#subTabBody').scrollTop=0;return}
+  const olds=stack.filter(e=>/^(plans|myplan|cancel)/.test(e.dataset.key));
+  openPage('myplan');
+  setTimeout(()=>olds.forEach(e=>{const i=stack.indexOf(e);if(i>-1)stack.splice(i,1);e.remove()}),360);
+}
+function planChanged(){updateCounts();renderPlanEntry();renderSubTab()}
+function renderSubTab(){
+  const body=$('#subTabBody');if(!body)return;
+  const P=sub?myplanPage():plansPage();
+  body.innerHTML=P.h;$('#subTabFoot').innerHTML=P.foot||'';
+  $('#subTabTitle').textContent=sub?'我的守護方案':'訂閱制';
+}
+document.addEventListener('change',e=>{if(e.target.id==='agree'){const b=$('#sheetBtn');if(b)b.disabled=!e.target.checked}});
+
+/* ---------- 家電數位病歷 ---------- */
+const TODAY=new Date();
+const fmtD=d=>d.getFullYear()+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0');
+const TYPE_OF={'冷氣':'ac','洗衣機':'washer','冰箱':'fridge','電視':'tv'}, NAME_OF={ac:'冷氣',washer:'洗衣機',fridge:'冰箱',tv:'電視'};
+const CH={line:'LINE 客服',app:'APP 線上留言',tel:'電話客服'};
+const SYMS=['不冷 / 不熱','漏水','有異音','無法開機','不會操作','其他'];
+const REPLY={
+  '不冷 / 不熱':'可能是濾網阻塞。請先清洗濾網，並確認模式設定正確；30 分鐘後仍沒改善，建議安排技師到府檢測。',
+  '漏水':'可能是排水管阻塞或機身傾斜。請先暫停使用並擦乾地面，建議安排技師到府處理。',
+  '有異音':'請先確認機身周圍沒有異物、擺放是否平穩；若仍有異音，建議安排技師到府檢測。',
+  '無法開機':'請先確認插座與電源開關，拔掉插頭 3 分鐘後再試；仍無法開機，建議安排技師到府檢測。',
+  '不會操作':'已把常用操作整理在病歷的「操作小卡」，也可以預約 LINE 視訊，由客服一步一步帶您操作。',
+  '其他':'已收到您的描述，會依設備病歷判斷，必要時安排技師到府。'
+};
+let rec={consent:false,consentAt:'',remind:true,big:false,devices:[],tickets:[],share:{store:true,tech:true,family:false}}, hp=null;
+function sampleDevices(){return [
+  {type:'ac',name:'客廳冷氣',brand:'日立',model:'RAS-50YSP（示意）',kind:'分離式變頻冷氣',loc:'客廳',installed:'2025/07/12',by:'中山門市・陳技師',warranty:'2028/07/11',
+   ops:['建議設定 26–28°C，搭配「節能」模式','濾網在面板上掀處，取下以清水沖洗、陰乾','長時間不用前，先「送風」30 分鐘再關機'],
+   care:[{t:'濾網清洗',every:14,ago:12},{t:'年度深度清洗',every:365,ago:330,act:'clean'}],
+   history:[{d:'2026/01/15',t:'到府清洗',by:'外包技師・林技師',note:'濾網積塵中等；排水正常、冷媒壓力正常'},{d:'2025/07/12',t:'安裝完成',by:'中山門市・陳技師',note:'室內機距地 2.2 m；排水管已加保溫'}]},
+  {type:'washer',name:'後陽台洗衣機',brand:'LG',model:'WD-S12（示意）',kind:'滾筒洗脫烘 12 kg',loc:'後陽台',installed:'2024/11/03',by:'板橋門市・黃技師',warranty:'2027/11/02',
+   ops:['每月執行一次「槽洗」程式（約 2 小時）','洗完後把門和洗劑盒打開，保持通風','滾筒機請使用低泡洗劑'],
+   care:[{t:'槽洗程式',every:30,ago:33},{t:'門封與排水濾網清潔',every:14,ago:5},{t:'年度深度清洗',every:365,ago:300,act:'clean'}],
+   history:[{d:'2024/11/03',t:'安裝完成',by:'板橋門市・黃技師',note:'已加裝防震腳墊；排水管已固定'}]},
+  {type:'fridge',name:'廚房冰箱',brand:'國際牌',model:'NR-C481（示意）',kind:'雙門變頻冰箱 480 L',loc:'廚房',installed:'2023/05/20',by:'中山門市・陳技師',warranty:'2026/05/19',
+   ops:['冷藏建議 3–5°C、冷凍 −18°C','食物不要塞滿，留出冷氣循環空間','門封髒了用溫水擦拭，避免漏冷'],
+   care:[{t:'濾水濾心更換',every:180,ago:170,act:'buy'},{t:'冷凝器除塵',every:90,ago:40}],
+   history:[{d:'2025/08/02',t:'維修：製冰機不出冰',by:'外包技師・林技師',note:'更換進水閥（保固內免費）'},{d:'2023/05/20',t:'安裝完成',by:'中山門市・陳技師',note:'左右各留 5 cm 散熱空間'}]}
+]}
+const everyTxt=n=>n>=365?'每年':n>=30?`每 ${Math.round(n/30)} 個月`:`每 ${n} 天`;
+function due(c){const left=c.every-c.ago;return{left,txt:left<0?`逾期 ${-left} 天`:left===0?'今天':`${left} 天後`,cls:left<0?'over':left<=7?'soon':''}}
+function allDue(){const a=[];rec.devices.forEach((d,i)=>d.care.forEach((c,j)=>a.push({i,j,d,c,...due(c)})));return a.sort((x,y)=>x.left-y.left)}
+function inWarranty(d){const [y,m,dd]=d.warranty.split('/').map(Number);return new Date(y,m-1,dd)>=TODAY}
+const wTag=d=>inWarranty(d)?'<span class="tag green">保固中</span>':'<span class="tag gray">已過保</span>';
+function careRow(x,showDev=true){
+  const btn=x.c.act==='clean'?['預約','clean']:x.c.act==='buy'?['買耗材','buy']:['完成','done'];
+  return `<div class="li"><span class="grow">${x.c.t}<div class="sub-t">${showDev?x.d.name+'・':''}${everyTxt(x.c.every)}</div></span><span class="due ${x.cls}">${x.txt}</span><button class="mini tap" data-care="${x.i}:${x.j}:${btn[1]}">${btn[0]}</button></div>`;
+}
+const STEP_TXT=['已送出求助','真人客服判斷問題','安排後續服務'];
+const tkRow=(t,k)=>`<button class="li tap" data-open="ticket:${k}"><span class="grow">${rec.devices[t.dev].name}・${t.sym}<div class="sub-t">${t.no}・${CH[t.ch]}・${t.time}</div></span><span class="tag ${t.status<2?'red':'green'}">${t.status===0?'等待客服':t.status===1?'客服已回覆':'已處理'}</span><span class="chev">›</span></button>`;
+const CLIP='<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M12 9v5M9.5 11.5h5"/><path d="M9 17h6"/></svg>';
+
+function recordsPage(){
+  if(!rec.consent) return {t:'家電數位病歷',h:`<div class="rec-hero"><div class="rh-ic">${CLIP}</div><h2>家電數位病歷</h2><p>家裡每台家電的資料、保養與維修紀錄都存在這裡。<br>有問題找客服時，不用再從頭說明。</p></div>
+    <div style="background:#fff;margin-top:12px">${[
+      ['clean','技師幫你建檔','安裝或維修時，由人員記錄品牌、型號、安裝位置與操作資訊'],
+      ['care','自動提醒保養','依家電類型提醒濾網、濾心更換與年度清洗'],
+      ['video','一鍵找真人','LINE、APP、電話都能求助，設備資料自動帶入'],
+      ['check','資料由你掌控','經你同意才建立，可設定查閱權限、隨時撤回']
+    ].map(r=>`<div class="benefit">${bic(r[0])}<div><div class="bt">${r[1]}</div><div class="bv">${r[2]}</div></div></div>`).join('')}</div>
+    <button class="btn tap" data-act="consent">同意並開啟數位病歷</button>
+    <div class="rec-foot" style="text-align:center">開啟後會從您過去的安裝紀錄匯入家電資料</div>`};
+  const ds=allDue(), soon=ds.filter(x=>x.left<=14), open=rec.tickets.map((t,k)=>[t,k]).filter(([t])=>t.status<2);
+  return {t:'家電數位病歷',h:`
+    <div class="rec-sum"><div><b>${rec.devices.length}</b>台家電</div><div><b class="${soon.length?'warn':''}">${soon.length}</b>項保養待處理</div><div><b>${open.length}</b>件求助處理中</div></div>
+    <button class="help-banner tap" data-act="help:0"><span><b>家電有問題？</b><small>一鍵找真人客服，設備資料自動帶入</small></span><span class="hb-go">我要求助</span></button>
+    ${open.length?`<div class="label">處理中的求助</div><div class="list">${open.map(([t,k])=>tkRow(t,k)).join('')}</div>`:''}
+    <div class="label">近兩週保養提醒</div><div class="list">${soon.length?soon.map(x=>careRow(x)).join(''):'<div class="li" style="color:#999">近兩週沒有待處理的保養</div>'}</div>
+    <div class="label">我的家電</div>
+    ${rec.devices.map((d,i)=>{const nx=ds.find(x=>x.i===i);return `<button class="devcard tap" data-open="device:${i}"><span class="dc-img">${pimg(d.type)}</span><span class="grow"><b>${d.name}</b><small>${d.brand}・${d.kind}</small><small>下次保養：${nx.c.t}（<span class="due ${nx.cls}">${nx.txt}</span>）</small></span>${wTag(d)}</button>`}).join('')}
+    <button class="devcard add tap" data-toast="新增設備需由門市或安裝人員協助建檔（示意）">＋ 新增設備</button>
+    ${sub?'':planEntryHTML('inline-entry')}
+    <div class="label">設定</div><div class="list">
+      <div class="li"><span class="grow">保養提醒推播<div class="sub-t">到期前 3 天通知</div></span><span class="switch tap ${rec.remind?'on':''}" data-act="remind"></span></div>
+      <div class="li"><span class="grow">長輩大字模式<div class="sub-t">放大病歷頁面的文字</div></span><span class="switch tap ${rec.big?'on':''}" data-act="bigtext"></span></div>
+      <button class="li tap" data-open="privacy"><span class="grow">資料同意與查閱權限</span><span class="chev">›</span></button>
+    </div>`};
+}
+function devicePage(i){
+  const d=rec.devices[i];if(!d)return recordsPage();
+  const books=(sub?sub.bookings:[]).filter(b=>b.type===d.type);
+  const tks=rec.tickets.map((t,k)=>[t,k]).filter(([t])=>t.dev===i);
+  const items=[...tks.map(([t])=>({d:t.time,t:'求助：'+t.sym,by:CH[t.ch]+'・'+t.no,note:t.result||STEP_TXT[t.status]+'中',live:t.status<2})),
+    ...books.map(b=>({d:'預約 '+b.d,t:b.t,by:'守護方案',note:b.fee?'需另付 '+nt(b.fee):'方案內免費',live:true})),...d.history];
+  return {t:d.name,h:`<div class="dev-head"><span class="dc-img big">${pimg(d.type)}</span><div><b>${d.name}</b> ${wTag(d)}<small>${d.brand}・${d.kind}</small></div></div>
+    <button class="btn tap" data-act="help:${i}">這台有問題？一鍵求助</button>
+    <div class="label">基本資料<span class="badge-tech">技師建檔</span></div><div class="list">
+      <div class="kv"><span>品牌／型號</span><b>${d.brand} ${d.model}</b></div><div class="kv"><span>安裝位置</span><b>${d.loc}</b></div>
+      <div class="kv"><span>安裝日期</span><b>${d.installed}</b></div><div class="kv"><span>建檔人員</span><b>${d.by}</b></div>
+      <div class="kv"><span>保固期限</span><b>${d.warranty}</b></div></div>
+    <div class="label">操作小卡</div><div class="opcard">${d.ops.map((o,k)=>`<div><b>${k+1}</b><span>${o}</span></div>`).join('')}</div>
+    <div class="label">保養與耗材提醒</div><div class="list">${d.care.map((c,j)=>careRow({i,j,d,c,...due(c)},false)).join('')}</div>
+    <div class="label">服務紀錄</div><div class="timeline">${items.map(x=>`<div class="tl ${x.live?'live':''}"><b>${x.t}</b><small>${x.d}・${x.by}</small>${x.note?`<p>${x.note}</p>`:''}</div>`).join('')}</div>
+    <div class="rec-foot">此病歷由安裝／維修人員經您同意後建立。查閱權限可在「資料同意與查閱權限」設定。</div>`};
+}
+function ticketPage(k){
+  const t=rec.tickets[k],d=rec.devices[t.dev];
+  const st=STEP_TXT.map((x,n)=>{const c=n<=t.status?'done':n===t.status+1?'cur':'todo';return `<div class="st ${c}"><i>${n<=t.status?'✓':''}</i><div><b>${x}</b><small>${n===0?t.time+'・'+CH[t.ch]:n===1?(t.status>=1?'客服已依病歷完成判斷':'客服正在查看您的設備病歷'):(t.result||'視判斷結果安排到府、送修或遠端指導')}</small></div></div>`}).join('');
+  return {t:'求助單 '+t.no,h:`<div class="steps">${st}</div>
+    <div class="label">已自動附上的設備資料</div>
+    <div class="attach" style="margin:0 12px"><span class="dc-img">${pimg(d.type)}</span><div><b>${d.name}・${t.sym}</b><small>${d.brand} ${d.model}・${d.loc}</small><small>安裝 ${d.installed}・最近服務 ${d.history[0].d} ${d.history[0].t}</small></div></div>
+    ${t.status===0?`<div class="note" style="margin:12px">真人客服會依設備病歷協助判斷，不用再重複說明型號與購買時間。</div><button class="btn ghost tap" data-act="reply:${k}">（示意）收到客服回覆</button>`:''}
+    ${t.status>=1?`<div class="bubble"><small>客服 小林・${CH[t.ch]}</small>您好，已查看您的${d.name}病歷（${d.brand} ${d.model}，最近服務 ${d.history[0].d}）。${REPLY[t.sym]}</div>`:''}
+    ${t.status===1?`<button class="btn tap" data-act="tkbook:${k}">安排技師到府檢測</button><button class="btn ghost tap" data-act="tkself:${k}">我先照建議處理</button>`:''}
+    ${t.status===2?`<div class="note" style="margin:12px;background:#e8f7ee;color:#1a6b3a">${t.result}</div>`:''}`};
+}
+function privacyPage(){
+  const sw=(k,t,s)=>`<div class="li"><span class="grow">${t}<div class="sub-t">${s}</div></span><span class="switch tap ${rec.share[k]?'on':''}" data-act="share:${k}"></span></div>`;
+  const logs=[...rec.tickets.map(t=>[t.time,'客服 小林（求助單 '+t.no+'）']),['2026/01/15','外包技師・林技師（到府清洗）'],['2025/08/02','外包技師・林技師（冰箱維修）']];
+  return {t:'資料同意與查閱權限',h:`<div class="list"><div class="kv"><span>同意狀態</span><b style="color:#1a8a4a">已同意・${rec.consentAt}</b></div></div>
+    <div class="label">誰可以查看我的家電病歷</div><div class="list">${sw('store','門市與客服人員','協助判斷問題、安排服務時查閱')}${sw('tech','到府技師','僅限服務當日查閱')}${sw('family','家人共同管理','邀請家人一起查看並接收提醒')}</div>
+    <div class="label">最近查閱紀錄</div><div class="list">${logs.map(l=>`<div class="li"><span class="grow">${l[1]}<div class="sub-t">${l[0]}</div></span></div>`).join('')}</div>
+    <div class="label">記錄的資料範圍</div><div style="background:#fff;padding:12px 18px;font-size:13px;color:#666;line-height:1.8">設備品牌、型號、安裝位置、操作資訊，以及安裝、清洗、檢測、維修紀錄。不包含付款資料。</div>
+    <button class="btn ghost tap" style="color:#c0392b;border-color:#e6b0aa" data-act="withdraw">撤回同意並刪除病歷資料</button>`};
+}
+function consentSheet(){return `<h3>開啟家電數位病歷</h3>
+  <div style="padding:0 20px;font-size:13.5px;color:#555;line-height:1.8">
+  <b style="color:#222">會記錄的內容</b><br>設備品牌、型號、安裝位置、操作資訊，以及歷次安裝、清洗、檢測、維修紀錄。<br>
+  <b style="color:#222">由誰記錄</b><br>安裝或維修人員於服務時建立，您可以隨時查看。<br>
+  <b style="color:#222">您的權利</b><br>可設定查閱權限，也可以隨時撤回同意並刪除資料。</div>
+  <label class="agree"><input type="checkbox" id="agree">我同意全國電子依上述範圍記錄與使用我的家電資料</label>
+  <button class="btn tap" id="sheetBtn" data-act="doConsent" disabled>同意並開啟</button>`}
+function helpSheet(){
+  if(!hp)hp={dev:0,sym:SYMS[0],ch:'line'};const d=rec.devices[hp.dev];
+  const chip=(f,v,txt)=>`<button class="chip tap ${hp[f]===v?'on':''}" data-hp="${f}:${v}">${txt}</button>`;
+  return `<h3>一鍵求助</h3>
+  <div class="label" style="padding-top:4px">哪一台家電？</div><div class="chips">${rec.devices.map((x,i)=>chip('dev',i,x.name)).join('')}</div>
+  <div class="attach"><span class="dc-img">${pimg(d.type)}</span><div><b>已自動帶入設備資料</b><small>${d.brand} ${d.model}・${d.loc}</small><small>安裝 ${d.installed}・最近服務 ${d.history[0].d}</small></div></div>
+  <div class="label">發生什麼狀況？</div><div class="chips">${SYMS.map(s=>chip('sym',s,s)).join('')}</div>
+  <div class="label">想用哪種方式聯繫？</div><div class="chips">${Object.entries(CH).map(([k,v])=>chip('ch',k,v)).join('')}</div>
+  <div class="note" style="margin-top:14px">由真人客服依病歷協助判斷，不用再重複描述型號。</div>
+  <button class="btn tap" data-act="sendHelp">送出求助</button>`}
+const withdrawSheet=()=>`<h3>撤回同意</h3><p style="padding:0 24px;font-size:14px;color:#555;line-height:1.7;text-align:center">撤回後會刪除 ${rec.devices.length} 台家電的病歷、保養提醒與求助紀錄，刪除後無法復原。<br>守護方案的權益不受影響。</p>
+  <button class="btn ghost tap" data-closesheet>先不要</button><button class="btn tap" style="background:#c0392b" data-act="doWithdraw">確認撤回並刪除</button>`;
+
+function recAction(t,d){
+  if(d.care){const [i,j,a]=d.care.split(':');const dv=rec.devices[+i],c=dv.care[+j];
+    if(a==='done'){c.ago=0;refreshTop();toast(`已完成「${c.t}」，下次${everyTxt(c.every).replace('每','')}後提醒`)}
+    else if(a==='buy'){toast(`已找到 ${dv.brand} ${dv.model} 對應的耗材（示意）`)}
+    else if(!sub){openPage('plans');toast('訂閱守護方案，淡季到府清洗免費')}
+    else{bk={item:dv.type==='washer'?'washer':'ac',type:dv.type==='washer'?'drum':'split',outdoor:false,month:months()[0],peak:'pay'};openSheet(cleanSheet)}
+    return true}
+  if(d.hp){const n=d.hp.indexOf(':'),f=d.hp.slice(0,n);let v=d.hp.slice(n+1);if(f==='dev')v=+v;hp[f]=v;rerenderSheet();return true}
+  if(!d.act)return false;
+  const [a,arg]=d.act.split(':');
+  switch(a){
+    case 'consent':openSheet(consentSheet);return true;
+    case 'doConsent':rec.consent=true;rec.consentAt=fmtD(TODAY);rec.devices=sampleDevices();closeSheet();refreshTop();toast('已從安裝紀錄匯入 3 台家電');return true;
+    case 'help':hp={dev:+arg||0,sym:SYMS[0],ch:'line'};openSheet(helpSheet);return true;
+    case 'sendHelp':{const k=rec.tickets.length,n=new Date();
+      rec.tickets.push({no:'H'+String(k+1).padStart(3,'0'),dev:hp.dev,sym:hp.sym,ch:hp.ch,time:fmtD(n)+' '+String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0'),status:0});
+      const ch=hp.ch;closeSheet();hp=null;openPage('ticket:'+k);
+      toast(ch==='line'?'已開啟 LINE 並帶入設備資料（示意）':ch==='tel'?'撥打客服專線（示意），客服可直接看到病歷':'已送出線上留言');return true}
+    case 'reply':rec.tickets[+arg].status=1;refreshTop();return true;
+    case 'tkself':{const t=rec.tickets[+arg];t.status=2;t.result='已依客服建議自行處理，問題已排除';refreshTop();toast('已結案，紀錄已存入病歷');return true}
+    case 'tkbook':{const t=rec.tickets[+arg],dv=rec.devices[t.dev];
+      if(sub){bk={item:NAME_OF[dv.type]||'其他',month:months()[0],ticket:+arg};openSheet(checkSheet)}
+      else{t.status=2;t.result='已由客服安排技師到府檢測（非會員檢測費 NT$500）';refreshTop();toast('已安排技師到府')}
+      return true}
+    case 'bigtext':rec.big=!rec.big;$('#phone').classList.toggle('big',rec.big);refreshTop();return true;
+    case 'share':rec.share[arg]=!rec.share[arg];refreshTop();toast(rec.share[arg]?'已開放查閱':'已關閉查閱');return true;
+    case 'withdraw':openSheet(withdrawSheet);return true;
+    case 'doWithdraw':rec.consent=false;rec.devices=[];rec.tickets=[];closeSheet();back();refreshTop();toast('已撤回同意並刪除病歷資料');return true;
+  }
+  return false;
+}
+
+/* ---------- 事件代理 ---------- */
+let dragMoved=false;
+document.addEventListener('click',e=>{
+  if(dragMoved){dragMoved=false;return}
+  const t=e.target.closest('[data-open],[data-tab],[data-back],[data-toast],[data-cat],[data-q],[data-add],[data-buy],[data-fav],[data-act],[data-pick],[data-q-],[data-q\\+],[data-plan],[data-acc],[data-sheet],[data-bk],[data-closesheet],[data-care],[data-hp]');
+  if(!t)return;
+  const d=t.dataset;
+  if('back' in d) return back();
+  if('closesheet' in d) return closeSheet();
+  if(d.plan){selPlan=d.plan;return refreshTop()}
+  if(d.acc){accOpen[d.acc]=!accOpen[d.acc];return t.closest('.acc').classList.toggle('open')}
+  if(d.sheet){bk=null;return openSheet(d.sheet==='clean'?cleanSheet:checkSheet)}
+  if(d.bk){let [f,v]=d.bk.split(':');if(f==='month')v=+v;
+    if(f==='outdoor')bk.outdoor=!bk.outdoor;else{bk[f]=v;if(f==='item'&&sheetRender===cleanSheet){bk.type=v==='ac'?'split':'top';bk.outdoor=false}}
+    return rerenderSheet()}
+  if(d.act==='subscribe') return openSheet(subscribeSheet);
+  if(d.act==='upgrade') return openSheet(upgradeSheet);
+  if(d.act==='doSubscribe'){
+    const p=P_(selPlan);
+    sub={id:p.id,used:{any:0,ac:0,washer:0,check:0},bookings:[],gotGoods:false,remind:true,start:ym(0),end:ym(11),next:ym(1)+'/'+String(Math.min(new Date().getDate(),28)).padStart(2,'0')};
+    coupons.push(planCoupon(p));planChanged();
+    return openSheet(okSheet('訂閱成功',`「維修費 ${p.rp}券」已放進會員折價券，現在就能預約到府清洗。`,'查看我的方案','gomyplan'));
+  }
+  if(d.act==='doUpgrade'){
+    const a=P_(sub.id),b=P_(selPlan);sub.id=b.id;
+    const i=coupons.findIndex(c=>c.k==='repair');if(i>-1)coupons[i]=planCoupon(b);
+    planChanged();
+    return openSheet(okSheet('升級成功',`已由方案${a.id} 升級為方案${b.id}・${b.name}，權益已同步更新。`,'查看我的方案','gomyplan'));
+  }
+  if(d.act==='gomyplan') return goMyPlan();
+  if(d.act==='doClean'){
+    const A=sub.id==='A';if(A)sub.used.any++;sub.used[bk.item]++;
+    sub.bookings.unshift({type:bk.item,t:'到府清洗・'+(bk.item==='ac'?'冷氣':'洗衣機'),d:bk.month+' 月'+(bk.isPeak&&bk.peak==='wait'?'（候補）':''),fee:bk.fee});
+    closeSheet();bk=null;planChanged();refreshTop();return toast('預約成功，將由專人與您聯繫');
+  }
+  if(d.act==='doCheck'){
+    if(remain().check>0)sub.used.check++;
+    sub.bookings.unshift({type:TYPE_OF[bk.item]||'other',t:'技師到府檢測・'+bk.item,d:bk.month+' 月',fee:bk.fee});
+    if(bk.ticket!=null){const t=rec.tickets[bk.ticket];t.status=2;t.result='已預約技師到府檢測（'+bk.month+' 月）'}
+    closeSheet();bk=null;planChanged();refreshTop();return toast('預約成功，將由專人與您聯繫');
+  }
+  if(d.act==='grab'){
+    if(sub.gotGoods)return toast('本季商品券已領取');
+    sub.gotGoods=true;coupons.push({k:'goods',t:'商品折價券 NT$500（守護方案）',s:'滿 NT$5,000・限大型家電・效期一年'});
+    planChanged();refreshTop();return toast('搶券成功！已放進會員折價券');
+  }
+  if(d.act==='remind'){rec.remind=!rec.remind;refreshTop();return toast(rec.remind?'已開啟保養提醒':'已關閉保養提醒')}
+  if(recAction(t,d))return;
+  if(d.act==='cancelPlan'){
+    sub=null;coupons=coupons.filter(c=>c.k!=='repair'&&c.k!=='goods');planChanged();closeAll();return toast('已完成解約（示意）');
+  }
+  if(d.tab) return switchTab(d.tab);
+  if(d.open) return openPage(d.open);
+  if(d.toast) return toast(d.toast);
+  if(d.cat){shopCat=d.cat;return renderShop()}
+  if(d.q){$('#q').value=d.q;return doSearch(d.q)}
+  if(d.pick){t.parentNode.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));return t.classList.add('on')}
+  if(d.add||d.buy){const i=+(d.add||d.buy);if(!PRODUCTS[i].p)return toast('此商品請洽門市');const c=cart.find(c=>c.i===i);c?c.q++:cart.push({i,q:1});updateCounts();if(d.buy)return openPage('cart');return toast('已加入購物車')}
+  if(d.fav){const i=+d.fav;favs.has(i)?(favs.delete(i),toast('已取消收藏')):(favs.add(i),toast('已加入收藏'));return refreshTop()}
+  if(d.act==='getpoint'){points+=10;updateCounts();toast('簽到成功 +10 點');return refreshTop()}
+  if(d.act==='getcoupon'){coupons.push({k:'new',t:'滿 NT$3,000 折 NT$100',s:'有效期限 2026/12/31'});updateCounts();toast('已領取折價券');return refreshTop()}
+  if(t.hasAttribute('data-q-')||t.hasAttribute('data-q+')){
+    const k=+(t.getAttribute('data-q-')??t.getAttribute('data-q+'));
+    if(t.hasAttribute('data-q+'))cart[k].q++;else{cart[k].q--;if(!cart[k].q)cart.splice(k,1)}
+    updateCounts();return refreshTop();
+  }
+});
+
+/* ---------- 輪播：自動播放 + 滑動 ---------- */
+const track=$('#track'),dots=[...document.querySelectorAll('#dots i')],N=dots.length;
+const slides=[...document.querySelectorAll('#track .slide')];
+const dwell=i=>+(slides[i].dataset.dur||4000);   // 守護方案 9 秒，其他 4 秒
+let idx=2,timer;                                   // 開 App 第一張就是守護方案
+function go(i){
+  idx=(i+N)%N;track.style.transform=`translateX(${-idx*100}%)`;
+  dots.forEach(d=>{d.classList.remove('on');d.style.setProperty('--dur',dwell(idx)+'ms')});
+  void dots[idx].offsetWidth;dots[idx].classList.add('on');
+  slides.forEach((s,k)=>s.classList.toggle('active',k===idx));
+}
+function auto(){clearTimeout(timer);timer=setTimeout(()=>{go(idx+1);auto()},dwell(idx))}
+dots.forEach((d,k)=>d.addEventListener('click',()=>{go(k);auto()}));
+go(idx);auto();
+(()=>{let sx=null,dx=0;const bn=$('#banner');
+  bn.addEventListener('pointerdown',e=>{sx=e.clientX;dx=0;track.classList.add('dragging');clearTimeout(timer);$('#dots').classList.add('hold')});
+  window.addEventListener('pointermove',e=>{if(sx===null)return;dx=e.clientX-sx;track.style.transform=`translateX(calc(${-idx*100}% + ${dx}px))`});
+  window.addEventListener('pointerup',()=>{if(sx===null)return;track.classList.remove('dragging');if(Math.abs(dx)>8)dragMoved=true;$('#dots').classList.remove('hold');if(dx<-50)go(idx+1);else if(dx>50)go(idx-1);else go(idx);sx=null;auto();setTimeout(()=>dragMoved=false,50)});
+})();
+
+/* ---------- 狀態列時間 ---------- */
+function tick(){const d=new Date();$('#clock').textContent=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')}
+tick();setInterval(tick,30000);
+updateCounts();renderPlanEntry();renderSubTab();
+
+/* ---------- 依視窗大小縮放手機 ---------- */
+function fitPhone(){
+  const ph=$('#phone');
+  if(innerWidth<=430){ph.style.transform='';return}
+  const TOP=60, BOTTOM=30, RING=14;           // 上方留白、下方留白、手機外框厚度
+  const s=Math.min(1,(innerHeight-TOP-BOTTOM-RING)/844,(innerWidth-40-RING*2)/390);
+  ph.style.transform=`scale(${s})`;
+}
+fitPhone();addEventListener('resize',fitPhone);
+</script>
+</body>
+</html>
